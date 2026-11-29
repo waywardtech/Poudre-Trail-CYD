@@ -20,6 +20,9 @@
 #include "cyd_display.h"
 #include <vector>
 #include "poudre_trail_engine.hpp"
+#ifdef V2_PROTO
+namespace v2proto { void run(TFT_eSPI& tft, GameEngine& game); }
+#endif
 
 // Touch calibration (measured per board) is in include/cyd_display.h
 using cyd::TOUCH_MIN_X; using cyd::TOUCH_MAX_X;
@@ -853,6 +856,9 @@ void setup() {
     runBench();
 #endif
     game.seed(esp_random());
+#ifdef V2_PROTO
+    v2proto::run(tft, game);   // never returns
+#endif
 
     Serial.printf("[GAME] route=%u stops, boot=%s, heap=%u\n",
                   (unsigned)game.route().size(), bootMessage.c_str(), (unsigned)ESP.getFreeHeap());

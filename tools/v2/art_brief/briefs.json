@@ -1,0 +1,1170 @@
+[
+ {
+  "num": "01",
+  "kind": "Scene · title screen",
+  "title": "The valley at first light",
+  "use": "Behind the title and the Begin button: the first image anyone sees, in the game and in the pitch. On this screen the title sheet covers the lower half, so the upper half carries the image.",
+  "light": "Dawn in late May. Low mist on the river, first sun on the tops of the foothills, the sky pale gold rising to blue.",
+  "composition": "A wide view down the Cache la Poudre from a rise west of Laporte: the river winding out of the foothills toward the plains, cottonwoods along its banks, the Front Range to the left. One small wagon on the trail gives scale. Keep the sky open and calm.",
+  "loops": [
+   "Mist drifting along the river, very slowly",
+   "A hawk circling high up",
+   "Light glinting on the water"
+  ],
+  "refs": [
+   "William Henry Jackson's survey watercolours, for light and atmosphere",
+   "Early valley photographs, Fort Collins Museum of Discovery archive (history.fcgov.com)",
+   "The view from the hogbacks west of Laporte today, for the landforms"
+  ],
+  "care": "",
+  "horizon": 0.4,
+  "sky": "#E8DCC6",
+  "zones": [
+   {
+    "x": 0,
+    "y": 118,
+    "w": 250,
+    "h": 70,
+    "label": "Front Range",
+    "kind": "mass"
+   },
+   {
+    "x": 200,
+    "y": 160,
+    "w": 270,
+    "h": 90,
+    "label": "River bend, cottonwoods",
+    "kind": "focal"
+   },
+   {
+    "x": 120,
+    "y": 235,
+    "w": 60,
+    "h": 34,
+    "label": "Wagon",
+    "kind": "mass"
+   },
+   {
+    "x": 390,
+    "y": 60,
+    "w": 120,
+    "h": 56,
+    "label": "Hawk",
+    "kind": "loop"
+   },
+   {
+    "x": 170,
+    "y": 252,
+    "w": 300,
+    "h": 40,
+    "label": "Mist",
+    "kind": "loop"
+   }
+  ],
+  "file": "B01-cover.dc.html"
+ },
+ {
+  "num": "02",
+  "kind": "Scene · first stop",
+  "title": "Laporte, the store at the ford",
+  "use": "Laporte, the first stop: behind arriving, the travel menu, trading and camp at Laporte. The player sees it often, so it should reward a second look. The game describes it as Antoine Janis’s store at the Cache la Poudre ford, where the Overland stage and the army’s Camp Collins both stop.",
+  "light": "Late afternoon turning to dusk, warm light from the west across the valley.",
+  "composition": "Janis’s log store beside the stage road near the ford, left of centre so the place-and-date pill does not cover it. A few other cabins and a corral; the tents of Camp Collins on the flat beyond; cottonwoods along the river; the foothills behind.",
+  "loops": [
+   "Smoke from the store chimney",
+   "Birds crossing the sky",
+   "Light glinting on the ford"
+  ],
+  "refs": [
+   "Janis’s own log cabin, preserved in Library Park, Fort Collins (form, logs, roof)",
+   "Van Lennep’s sketch of Camp Collins (Fort Collins History Connection, Camp Collins gallery)",
+   "1864 map of Camp Collins, Colorado State University Special Collections",
+   "Laporte history: Fort Collins Museum of Discovery trail tour; losthistory.net"
+  ],
+  "care": "",
+  "horizon": 0.4,
+  "sky": "#EBCBA6",
+  "zones": [
+   {
+    "x": 110,
+    "y": 170,
+    "w": 170,
+    "h": 100,
+    "label": "Janis’s store",
+    "kind": "focal"
+   },
+   {
+    "x": 340,
+    "y": 205,
+    "w": 170,
+    "h": 50,
+    "label": "Camp Collins tents",
+    "kind": "mass"
+   },
+   {
+    "x": 205,
+    "y": 84,
+    "w": 60,
+    "h": 90,
+    "label": "Smoke",
+    "kind": "loop"
+   },
+   {
+    "x": 300,
+    "y": 40,
+    "w": 200,
+    "h": 50,
+    "label": "Birds",
+    "kind": "loop"
+   },
+   {
+    "x": 420,
+    "y": 282,
+    "w": 150,
+    "h": 40,
+    "label": "Ford glints",
+    "kind": "loop"
+   }
+  ],
+  "file": "B02-laporte.dc.html"
+ },
+ {
+  "num": "03",
+  "kind": "Character scene",
+  "title": "Janis at the counter",
+  "use": "The event ‘Janis at the Store’: the player’s first meeting. The story text: the store smells of harness leather, coffee, wet wool and river mud; Janis has traded here since 1858 and speaks plainly, like a man who knows this valley had owners, obligations and names before anyone’s map.",
+  "light": "Inside the store in the afternoon: light through one small window and the open door, warm and dusty; the rest of the room in soft shadow.",
+  "composition": "Antoine Janis behind a plank counter, a little right of centre, facing the viewer mid-conversation. Shelves of trade goods behind him: flour sacks, coffee, tobacco, harness leather, blankets, tinware. His head and shoulders sit in the focal band; the counter top can run along the sheet line.",
+  "loops": [
+   "Dust drifting in the shaft of window light",
+   "A lamp flame, if lit"
+  ],
+  "refs": [
+   "Photograph of Janis with Northern Arapaho men, Brady-Handy collection, Library of Congress (see the National Park Service page on Joseph Antoine Janis)",
+   "Trading-post interiors of the fur-trade and Overland years, 1850s to 1860s (to research)",
+   "Janis’s cabin, Library Park, Fort Collins (log construction)"
+  ],
+  "care": "A real person with living descendants. The Janis family will review the likeness and setting before the final. Janis was about forty in 1864 (born 1824).",
+  "horizon": 0,
+  "sky": "#EFEBE2",
+  "zones": [
+   {
+    "x": 40,
+    "y": 60,
+    "w": 240,
+    "h": 200,
+    "label": "Shelves of goods",
+    "kind": "mass"
+   },
+   {
+    "x": 300,
+    "y": 90,
+    "w": 180,
+    "h": 200,
+    "label": "Janis",
+    "kind": "focal"
+   },
+   {
+    "x": 60,
+    "y": 272,
+    "w": 520,
+    "h": 60,
+    "label": "Counter",
+    "kind": "mass"
+   },
+   {
+    "x": 490,
+    "y": 60,
+    "w": 110,
+    "h": 150,
+    "label": "Window light, dust",
+    "kind": "loop"
+   }
+  ],
+  "file": "B03-janis.dc.html"
+ },
+ {
+  "num": "04",
+  "kind": "Scene · second stop",
+  "title": "Canyon mouth",
+  "use": "Canyon Mouth, the second stop: where the river leaves the mountains. The game says Ute and Arapaho families have used these crossings for longer than any ledger has existed.",
+  "light": "Clear morning: cool shadow on one canyon wall, sun on the other, the water bright.",
+  "composition": "Looking upstream into the mouth of the Poudre canyon: rock walls closing in, fast clear water over cobbles, willow and cottonwood on the gravel bars, a shallow crossing place in the foreground.",
+  "loops": [
+   "Riffles and white water over the cobbles",
+   "Swallows skimming the water"
+  ],
+  "refs": [
+   "The canyon mouth west of Laporte, near today’s junction of Highways 14 and 287 (landforms, rock)",
+   "Poudre ethnohistory, Poudre Heritage Alliance (crossings and their use)",
+   "Jackson’s canyon studies, for rock and water"
+  ],
+  "care": "",
+  "horizon": 0.3,
+  "sky": "#D2DEE8",
+  "zones": [
+   {
+    "x": 0,
+    "y": 40,
+    "w": 190,
+    "h": 290,
+    "label": "Canyon wall (shade)",
+    "kind": "mass"
+   },
+   {
+    "x": 460,
+    "y": 40,
+    "w": 180,
+    "h": 290,
+    "label": "Canyon wall (sun)",
+    "kind": "mass"
+   },
+   {
+    "x": 220,
+    "y": 110,
+    "w": 220,
+    "h": 150,
+    "label": "Canyon mouth",
+    "kind": "focal"
+   },
+   {
+    "x": 260,
+    "y": 66,
+    "w": 140,
+    "h": 44,
+    "label": "Swallows",
+    "kind": "loop"
+   },
+   {
+    "x": 170,
+    "y": 270,
+    "w": 300,
+    "h": 60,
+    "label": "Riffles",
+    "kind": "loop"
+   }
+  ],
+  "file": "B04-canyon.dc.html"
+ },
+ {
+  "num": "05",
+  "kind": "Character scene",
+  "title": "Little Willow at the ford",
+  "use": "The event ‘Little Willow at the Ford’ at Canyon Mouth. The story text: she stands knee-deep at the canyon mouth, reading the current like a page; she guides families across for trade goods and has no patience for people who guess. ‘The river is higher than it looks. It always is, this month.’",
+  "light": "Bright morning, light bouncing off the water onto her face and arms.",
+  "composition": "Little Willow, an Arapaho guide, standing knee-deep in the ford, turned three-quarters toward the viewer, one hand indicating where the channel runs. Keep her from the knees up inside the focal band; water fills the lower part of the frame. The canyon mouth rises behind her (see brief 04).",
+  "loops": [
+   "Water moving around her legs",
+   "Willow switches or reeds stirring at the bank"
+  ],
+  "refs": [
+   "Arapaho women’s dress and hair of the 1850s to 1860s: museum collections and period photographs (to research, with cultural advisers)",
+   "Poudre ethnohistory, Poudre Heritage Alliance",
+   "Brief 04 for the setting"
+  ],
+  "care": "An invented character from a real people. Dress, hair and ornament to be reviewed by Arapaho cultural representatives before the final. She is skilled and in charge here; paint her that way.",
+  "horizon": 0.3,
+  "sky": "#D2DEE8",
+  "zones": [
+   {
+    "x": 0,
+    "y": 150,
+    "w": 640,
+    "h": 50,
+    "label": "Far bank, canyon behind",
+    "kind": "mass"
+   },
+   {
+    "x": 270,
+    "y": 80,
+    "w": 120,
+    "h": 220,
+    "label": "Little Willow",
+    "kind": "focal"
+   },
+   {
+    "x": 210,
+    "y": 276,
+    "w": 250,
+    "h": 66,
+    "label": "Water around her",
+    "kind": "loop"
+   },
+   {
+    "x": 30,
+    "y": 220,
+    "w": 110,
+    "h": 60,
+    "label": "Reeds",
+    "kind": "loop"
+   }
+  ],
+  "file": "B05-willow.dc.html"
+ },
+ {
+  "num": "06",
+  "kind": "Scene · third stop",
+  "title": "The Council Tree",
+  "use": "Council Tree, the third stop. The game describes it as an old cottonwood on a bend of the river, where people have met for as long as the river has bent there. Behind the stop’s menu and the start of Chief Friday’s scenes.",
+  "light": "Golden late afternoon, long shadows across the grass, the river bend catching the light.",
+  "composition": "One great, old plains cottonwood fills the frame a little right of centre, its crown across the upper half. The river curves behind it. The ground beneath the tree is open and quiet: a place where people meet, empty in this painting.",
+  "loops": [
+   "Leaves stirring in the crown",
+   "A magpie on a low branch",
+   "Light glinting on the river bend"
+  ],
+  "refs": [
+   "Old riverside plains cottonwoods (Populus deltoides): trunk, bark and crown form",
+   "People of the Poudre (Burris, City of Fort Collins): Native presence on the river",
+   "Fort Collins History Connection: Native Americans in Larimer County"
+  ],
+  "care": "",
+  "horizon": 0.5,
+  "sky": "#F0DAB4",
+  "zones": [
+   {
+    "x": 250,
+    "y": 40,
+    "w": 300,
+    "h": 230,
+    "label": "Old cottonwood",
+    "kind": "focal"
+   },
+   {
+    "x": 300,
+    "y": 50,
+    "w": 180,
+    "h": 76,
+    "label": "Leaves",
+    "kind": "loop"
+   },
+   {
+    "x": 430,
+    "y": 206,
+    "w": 70,
+    "h": 46,
+    "label": "Magpie",
+    "kind": "loop"
+   },
+   {
+    "x": 0,
+    "y": 250,
+    "w": 640,
+    "h": 60,
+    "label": "River bend",
+    "kind": "mass"
+   }
+  ],
+  "file": "B06-council-tree.dc.html"
+ },
+ {
+  "num": "07",
+  "kind": "Character scene",
+  "title": "Chief Friday beneath the cottonwood",
+  "use": "The events ‘Chief Friday’s Counsel’ and ‘What the River Remembers’ at Council Tree. The story text: he does not offer folklore; he offers calibration: how to move without mistaking speed for wisdom. Walking the bend, he names where the channel ran before the last flood.",
+  "light": "Dappled afternoon light under the tree; warm, steady, unhurried.",
+  "composition": "Chief Friday (Warshinun), Arapaho leader, beneath the cottonwood, facing the viewer, calm and attentive, in his early forties (born about 1822). Head and shoulders in the focal band, the great trunk framing one side, the river bend glimpsed behind.",
+  "loops": [
+   "Dappled light moving on the ground",
+   "Leaves overhead"
+  ],
+  "refs": [
+   "Fort Collins History Connection: Warshinun (Chief Friday)",
+   "People of the Poudre (Burris, City of Fort Collins): an 1880 engraving of Friday",
+   "An 1859 to 1860 photograph of four Arapaho chiefs (which figure is Friday is uncertain)",
+   "Carlisle Indian School Digital Resource Center: a c.1880 portrait labelled Friday (identification uncertain)"
+  ],
+  "care": "A real historical leader, remembered by his people. Sources disagree on which photographs show him, so do not base the likeness on one image without confirmation. Likeness, dress and setting to be reviewed by Arapaho cultural representatives.",
+  "horizon": 0.55,
+  "sky": "#E8DCC2",
+  "zones": [
+   {
+    "x": 50,
+    "y": 0,
+    "w": 120,
+    "h": 356,
+    "label": "Cottonwood trunk",
+    "kind": "mass"
+   },
+   {
+    "x": 240,
+    "y": 80,
+    "w": 180,
+    "h": 210,
+    "label": "Chief Friday",
+    "kind": "focal"
+   },
+   {
+    "x": 430,
+    "y": 236,
+    "w": 180,
+    "h": 76,
+    "label": "Dappled light",
+    "kind": "loop"
+   },
+   {
+    "x": 220,
+    "y": 0,
+    "w": 380,
+    "h": 60,
+    "label": "Leaves",
+    "kind": "loop"
+   }
+  ],
+  "file": "B07-friday.dc.html"
+ },
+ {
+  "num": "08",
+  "kind": "Scene · fourth stop",
+  "title": "Virginia Dale home station",
+  "use": "Virginia Dale, the fourth stop. The game describes the Overland home station as run on horses, labour and nerves, where mail and rumour change hands faster than water. Behind the stop’s menu and trading.",
+  "light": "Early afternoon: high, clear light and dry air, short shadows.",
+  "composition": "The log stage station with its long porch, left of centre, the stage road leading in from the lower right. Corrals with horses to the right; granite outcrops and ponderosa pine of the dale behind. The building still stands today, so its proportions can be matched.",
+  "loops": [
+   "A horse swishing its tail in the corral",
+   "Dust drifting on the road",
+   "Washing on a line, or a flag"
+  ],
+  "refs": [
+   "William Henry Jackson’s 1867 painting of the station (History Colorado)",
+   "Jackson’s 1870 photograph and the National Register nomination (NPS NPGallery)",
+   "The surviving station building at Virginia Dale, Larimer County"
+  ],
+  "care": "",
+  "horizon": 0.32,
+  "sky": "#D5E1EA",
+  "zones": [
+   {
+    "x": 0,
+    "y": 86,
+    "w": 640,
+    "h": 64,
+    "label": "Granite outcrops, pines",
+    "kind": "mass"
+   },
+   {
+    "x": 120,
+    "y": 150,
+    "w": 240,
+    "h": 110,
+    "label": "Stage station",
+    "kind": "focal"
+   },
+   {
+    "x": 380,
+    "y": 200,
+    "w": 170,
+    "h": 70,
+    "label": "Corral, horses",
+    "kind": "mass"
+   },
+   {
+    "x": 440,
+    "y": 206,
+    "w": 60,
+    "h": 50,
+    "label": "Tail",
+    "kind": "loop"
+   },
+   {
+    "x": 440,
+    "y": 288,
+    "w": 170,
+    "h": 40,
+    "label": "Road dust",
+    "kind": "loop"
+   }
+  ],
+  "file": "B08-virginia-dale.dc.html"
+ },
+ {
+  "num": "09",
+  "kind": "Character scene",
+  "title": "Virginia Slade at the station",
+  "use": "The event ‘Virginia at the Home Station’. The story text: she runs the station on labour, memory and nerves held in check. Word has come from Virginia City that Jack Slade is dead, hanged by vigilantes, and she has not said so aloud. The horses are better cared for than most people on the road.",
+  "light": "Late afternoon: warm light from the open doorway, the room dim behind her.",
+  "composition": "Virginia Slade in the station doorway or by the window, composed and controlled, a folded letter or newspaper held but not read. Horses glimpsed outside. Her face in the focal band, turned slightly toward the light.",
+  "loops": [
+   "Lamp or fire flicker inside the room",
+   "A horse moving past the window"
+  ],
+  "refs": [
+   "The Virginia Dale station and its National Register nomination (interior layout)",
+   "Women’s dress of the Overland stage years, early 1860s (period photographs, to research)",
+   "Accounts of Jack and Virginia Slade at Virginia Dale (History Colorado; Legends of America)"
+  ],
+  "care": "Maria Virginia Slade was a real person, and the game compresses events around her. Keep her portrayal dignified and avoid sensational frontier imagery.",
+  "horizon": 0,
+  "sky": "#EFEBE2",
+  "zones": [
+   {
+    "x": 80,
+    "y": 150,
+    "w": 90,
+    "h": 70,
+    "label": "Lamp",
+    "kind": "loop"
+   },
+   {
+    "x": 250,
+    "y": 80,
+    "w": 160,
+    "h": 210,
+    "label": "Virginia",
+    "kind": "focal"
+   },
+   {
+    "x": 430,
+    "y": 60,
+    "w": 160,
+    "h": 250,
+    "label": "Doorway, light outside",
+    "kind": "mass"
+   },
+   {
+    "x": 450,
+    "y": 120,
+    "w": 110,
+    "h": 76,
+    "label": "Horse passing",
+    "kind": "loop"
+   }
+  ],
+  "file": "B09-virginia.dc.html"
+ },
+ {
+  "num": "10",
+  "kind": "Scene · fifth stop",
+  "title": "Mason’s claim",
+  "use": "Mason’s Claim, the fifth stop. The game describes it as stakes, flags and a roof frame with no roof: everything here is a position, and every position has a price. Behind the stop’s menu, trading, and the events ‘A Collector’s Offer’ and ‘A Paper to Witness’.",
+  "light": "Flat, slightly overcast afternoon with a steady wind.",
+  "composition": "Open grassland on a terrace above the river, freshly staked: a straight line of survey stakes with cloth flags, a cabin frame with walls up and only rafters for a roof, a stack of sawn lumber and a wagon. The ruled straight line should cut across the natural curves of land and river; that contrast is the point of the place.",
+  "loops": [
+   "Cloth flags on the stakes, fluttering",
+   "Grass moving in the wind"
+  ],
+  "refs": [
+   "Claim shanties, stakes and survey practice in Colorado Territory, 1860s (to research)",
+   "Early homestead and settlement photographs, Fort Collins Museum of Discovery archive"
+  ],
+  "care": "",
+  "horizon": 0.36,
+  "sky": "#DADDDF",
+  "zones": [
+   {
+    "x": 250,
+    "y": 118,
+    "w": 200,
+    "h": 130,
+    "label": "Roofless cabin frame",
+    "kind": "focal"
+   },
+   {
+    "x": 40,
+    "y": 180,
+    "w": 200,
+    "h": 60,
+    "label": "Survey flags",
+    "kind": "loop"
+   },
+   {
+    "x": 462,
+    "y": 220,
+    "w": 130,
+    "h": 50,
+    "label": "Lumber, wagon",
+    "kind": "mass"
+   },
+   {
+    "x": 0,
+    "y": 282,
+    "w": 640,
+    "h": 44,
+    "label": "River below",
+    "kind": "mass"
+   }
+  ],
+  "file": "B10-mason-claim.dc.html"
+ },
+ {
+  "num": "11",
+  "kind": "Character scene",
+  "title": "Mason on the porch",
+  "use": "The event ‘Mason Makes His Choice’, and Mason’s other scenes. The story text: he receives you on the porch of a cabin with no roof yet. He does not need to hate the old order to leave it behind; he only needs to know which papers, contracts and roads are about to matter.",
+  "light": "Afternoon; open sky showing through the bare rafters overhead, so light falls in stripes.",
+  "composition": "Mason, a land claimant in his thirties, on the porch of the roofless cabin from brief 10, dressed well for the frontier, papers in hand, pleasant and certain. The rafters frame the sky above him. Head and shoulders in the focal band.",
+  "loops": [
+   "Papers stirring in the wind",
+   "A survey flag on a stake behind him"
+  ],
+  "refs": [
+   "Men’s dress in Colorado Territory, early 1860s (period photographs, to research)",
+   "Brief 10 for the setting"
+  ],
+  "care": "An invented character. He is not a villain in costume: he is reasonable and courteous, and that is the point.",
+  "horizon": 0.4,
+  "sky": "#DADDDF",
+  "zones": [
+   {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 76,
+    "label": "Bare rafters, sky",
+    "kind": "mass"
+   },
+   {
+    "x": 260,
+    "y": 90,
+    "w": 170,
+    "h": 210,
+    "label": "Mason",
+    "kind": "focal"
+   },
+   {
+    "x": 410,
+    "y": 222,
+    "w": 90,
+    "h": 56,
+    "label": "Papers",
+    "kind": "loop"
+   },
+   {
+    "x": 70,
+    "y": 150,
+    "w": 70,
+    "h": 80,
+    "label": "Flag",
+    "kind": "loop"
+   }
+  ],
+  "file": "B11-mason.dc.html"
+ },
+ {
+  "num": "12",
+  "kind": "Scene · last stop and endings",
+  "title": "Higher ground",
+  "use": "Fort Collins, the last stop, and the ending screens. The game describes it as higher ground above the flood line, where the army means to rebuild what the river took: a map is about to become a fact.",
+  "light": "Sunrise after rain: clean, cool light, long shadows, puddles holding the sky.",
+  "composition": "The army’s new camp on higher ground, being built: rows of tents, a few log buildings going up, a flagpole, fresh survey stakes. The flooded river bottom lies below and behind. Calm and orderly, and a little uneasy: this is where the map gets drawn.",
+  "loops": [
+   "The flag on the flagpole",
+   "Smoke from cook fires",
+   "Birds over the bottomland"
+  ],
+  "refs": [
+   "Fort Collins History Connection: the Camp Collins gallery and the 1864 military reservation",
+   "Van Lennep’s sketch of Camp Collins; 1864 map of Camp Collins, Colorado State University Special Collections",
+   "The Old Fort site in downtown Fort Collins (for the lie of the land)"
+  ],
+  "care": "",
+  "horizon": 0.38,
+  "sky": "#F1D9B9",
+  "zones": [
+   {
+    "x": 200,
+    "y": 140,
+    "w": 280,
+    "h": 110,
+    "label": "New camp",
+    "kind": "focal"
+   },
+   {
+    "x": 300,
+    "y": 64,
+    "w": 60,
+    "h": 80,
+    "label": "Flag",
+    "kind": "loop"
+   },
+   {
+    "x": 430,
+    "y": 104,
+    "w": 80,
+    "h": 66,
+    "label": "Cook smoke",
+    "kind": "loop"
+   },
+   {
+    "x": 0,
+    "y": 254,
+    "w": 640,
+    "h": 70,
+    "label": "Flooded bottomland below",
+    "kind": "mass"
+   }
+  ],
+  "file": "B12-fort-collins.dc.html"
+ },
+ {
+  "num": "13",
+  "kind": "Character scene",
+  "title": "Ames and the blank map",
+  "use": "The events ‘A Map With Blanks’ at Laporte and ‘The Survey’ and the finales at Fort Collins. The story text: Peter Ames, a young army surveyor, has pinned a map of the valley to a barrel. The river is drawn; the rest is white. ‘I’ll write down whatever people tell me.’",
+  "light": "Bright morning outdoors at the camp.",
+  "composition": "Peter Ames, a surveyor in his twenties in army dress, beside a barrel with the map pinned to its head, pencil raised, looking up at the viewer, earnest and a little shy. Survey gear nearby: a compass on a tripod, a measuring chain. The map is visible but small here; brief 14 shows it close up.",
+  "loops": [
+   "The map’s corner lifting in the wind",
+   "Tents or a flag moving behind"
+  ],
+  "refs": [
+   "US Army uniforms and survey instruments, 1864 (to research)",
+   "1864 map of Camp Collins, Colorado State University Special Collections (the hand of an army map)"
+  ],
+  "care": "An invented character.",
+  "horizon": 0.45,
+  "sky": "#DDE4EA",
+  "zones": [
+   {
+    "x": 220,
+    "y": 80,
+    "w": 170,
+    "h": 210,
+    "label": "Ames",
+    "kind": "focal"
+   },
+   {
+    "x": 390,
+    "y": 150,
+    "w": 150,
+    "h": 160,
+    "label": "Barrel and map",
+    "kind": "mass"
+   },
+   {
+    "x": 470,
+    "y": 150,
+    "w": 70,
+    "h": 50,
+    "label": "Corner",
+    "kind": "loop"
+   },
+   {
+    "x": 40,
+    "y": 120,
+    "w": 120,
+    "h": 70,
+    "label": "Tents, flag",
+    "kind": "loop"
+   }
+  ],
+  "file": "B13-ames.dc.html"
+ },
+ {
+  "num": "14",
+  "kind": "Close-up · used five times",
+  "title": "The map",
+  "use": "The map that runs through the story: ‘A Map With Blanks’, ‘A Paper to Witness’, ‘Names on the Map’, ‘Mason’s Line’ and ‘The Survey’. One base painting, plus additions on separate layers so the game can show the map changing.",
+  "light": "Soft daylight from one side, enough to show the paper’s texture and the pencil’s shine.",
+  "composition": "A top-down close-up of a hand-drawn survey map pinned to a barrel head: the river drawn in ink, everything else blank paper. A pencil, a corner lifting. Paint the blank map as the base. On their own layers: Mason’s ruled straight line across the valley; names written in along the river; a witness line and signature space at the bottom.",
+  "loops": [
+   "The paper corner lifting",
+   "A cloud shadow passing over the paper"
+  ],
+  "refs": [
+   "Army reconnaissance maps and survey field sketches of the 1860s (to research)",
+   "1864 map of Camp Collins, Colorado State University Special Collections (hand, lettering, ink)"
+  ],
+  "care": "",
+  "horizon": 0,
+  "sky": "#EFEBE2",
+  "zones": [
+   {
+    "x": 110,
+    "y": 70,
+    "w": 420,
+    "h": 260,
+    "label": "Map sheet",
+    "kind": "focal"
+   },
+   {
+    "x": 470,
+    "y": 70,
+    "w": 80,
+    "h": 60,
+    "label": "Corner",
+    "kind": "loop"
+   },
+   {
+    "x": 150,
+    "y": 140,
+    "w": 340,
+    "h": 40,
+    "label": "Layer: Mason’s line",
+    "kind": "note"
+   },
+   {
+    "x": 150,
+    "y": 196,
+    "w": 300,
+    "h": 40,
+    "label": "Layer: names along the river",
+    "kind": "note"
+   }
+  ],
+  "file": "B14-map.dc.html"
+ },
+ {
+  "num": "15",
+  "kind": "Close-up",
+  "title": "The stone point",
+  "use": "The events ‘Older Than the River’s Name’ at Virginia Dale and ‘A Collector’s Offer’ at Mason’s Claim. The story text: in a washout behind the station, rain has uncovered a leaf-shaped stone point as long as your finger, a channel flaked down each face. Whoever made it hunted here long before the stage road, the army, or any name for this river.",
+  "light": "Just after rain: wet earth, low raking light that picks out every flake scar.",
+  "composition": "A close-up of a washout bank: the point lying half-exposed in wet sandy soil among small pebbles, a thin trickle of water beside it. The point sits in the focal band, large enough that its fluting (the channel down each face) reads clearly at small size.",
+  "loops": [
+   "A thin trickle of water",
+   "A drop falling and rippling"
+  ],
+  "refs": [
+   "Folsom points, which the story’s fluted point resembles: museum photographs (to research)",
+   "The Lindenmeier site, a well-known Folsom site north of Fort Collins (Soapstone Prairie Natural Area, City of Fort Collins)"
+  ],
+  "care": "An ancestral object. Paint it accurately and respectfully; the story is about whether to sell it. Check the depiction with archaeological and cultural advisers.",
+  "horizon": 0,
+  "sky": "#EFEBE2",
+  "zones": [
+   {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 120,
+    "label": "Washout bank",
+    "kind": "mass"
+   },
+   {
+    "x": 250,
+    "y": 150,
+    "w": 140,
+    "h": 90,
+    "label": "Stone point",
+    "kind": "focal"
+   },
+   {
+    "x": 390,
+    "y": 180,
+    "w": 160,
+    "h": 60,
+    "label": "Trickle",
+    "kind": "loop"
+   }
+  ],
+  "file": "B15-stone-point.dc.html"
+ },
+ {
+  "num": "16",
+  "kind": "Scene · between stops, with layers",
+  "title": "The trail",
+  "use": "Between stops, behind the trail events: ‘Hail on the Prairie’, ‘The Stage Goes By’, ‘Pronghorn on the Rise’, ‘Arapaho Family on the Road’ and ‘A Patrol Wants Names’. One base painting, with each event’s figures on its own layer.",
+  "light": "Clear midday as the base. If possible, a storm-front sky as a separate layer for the hail event.",
+  "composition": "The wagon road across rolling prairie, running from the lower left into the distance, the foothills along the horizon, a big sky. Painted empty. Separate layers, each sitting in the event area: the Overland stage with six horses at a run; a few pronghorn on a rise; an Arapaho family with loaded horses, children walking; four mounted soldiers.",
+  "loops": [
+   "Grass moving",
+   "Cloud shadows crossing the prairie",
+   "Dust from the road"
+  ],
+  "refs": [
+   "Overland and Cherokee trail routes through Larimer County",
+   "Concord stage coaches and six-horse hitches",
+   "Pronghorn: herd size and posture",
+   "US Army cavalry dress, 1864 (to research)"
+  ],
+  "care": "The Arapaho family layer is to be reviewed by Arapaho cultural representatives. Show them as the story does: courteous travellers who trade as they go.",
+  "horizon": 0.38,
+  "sky": "#D5E1EA",
+  "zones": [
+   {
+    "x": 0,
+    "y": 40,
+    "w": 640,
+    "h": 66,
+    "label": "Cloud shadows",
+    "kind": "loop"
+   },
+   {
+    "x": 200,
+    "y": 140,
+    "w": 260,
+    "h": 100,
+    "label": "Event layer area",
+    "kind": "focal"
+   },
+   {
+    "x": 490,
+    "y": 130,
+    "w": 120,
+    "h": 50,
+    "label": "Layer: pronghorn",
+    "kind": "note"
+   },
+   {
+    "x": 0,
+    "y": 240,
+    "w": 380,
+    "h": 100,
+    "label": "Road",
+    "kind": "mass"
+   }
+  ],
+  "file": "B16-trail.dc.html"
+ },
+ {
+  "num": "17",
+  "kind": "Scene · trail event",
+  "title": "A rising ford",
+  "use": "The trail event ‘A Rising Ford’. The story text: the ford ahead is wider than it was yesterday. A freight wagon sits on the far bank, its driver shouting something the water swallows.",
+  "light": "Overcast; grey-green water; dark rain clouds over the mountains upstream.",
+  "composition": "Looking across a wide, fast, brown river at a ford. On the far bank, a freight wagon with its team, the driver standing and calling across. Our own bank in the near foreground. Water fills most of the lower half; its speed should be felt.",
+  "loops": [
+   "Fast water: the main motion in this painting",
+   "The wagon’s canvas flapping",
+   "The driver’s arm waving"
+  ],
+  "refs": [
+   "Freight wagons with ox or mule teams, 1860s",
+   "The Cache la Poudre in spring runoff (photographs, to research)"
+  ],
+  "care": "",
+  "horizon": 0.3,
+  "sky": "#C9CFD3",
+  "zones": [
+   {
+    "x": 330,
+    "y": 116,
+    "w": 200,
+    "h": 90,
+    "label": "Freight wagon",
+    "kind": "focal"
+   },
+   {
+    "x": 360,
+    "y": 116,
+    "w": 80,
+    "h": 40,
+    "label": "Canvas",
+    "kind": "loop"
+   },
+   {
+    "x": 0,
+    "y": 222,
+    "w": 640,
+    "h": 118,
+    "label": "Fast water",
+    "kind": "loop"
+   }
+  ],
+  "file": "B17-ford.dc.html"
+ },
+ {
+  "num": "18",
+  "kind": "Scene · timed event",
+  "title": "High water, June 1864",
+  "use": "The timed event ‘High Water’: the June 1864 flood that wrecked the army’s camp near Laporte. The story text: two nights of rain on the range, and the river came down in the dark. Cottonwoods go by, then a barn door, then something that was a wagon. The camp at the bend is under water and people are shouting names.",
+  "light": "Night and rain, lit by a lantern on high ground and, now and then, lightning.",
+  "composition": "The river in flood across the frame: whole cottonwoods, a barn door and the wreck of a wagon carried along. The camp’s tents at the bend half under water. On higher ground to one side, a few figures with a lantern, calling out. Dramatic but not gruesome: no bodies.",
+  "loops": [
+   "Flood water rushing: the main motion",
+   "Rain streaks",
+   "An occasional lightning flash (can be done in code)"
+  ],
+  "refs": [
+   "Accounts of the June 1864 Cache la Poudre flood (Colorado State University, Poudre history pages; Fort Collins city history)",
+   "Colorado Water Conservation Board flood studies (historical notes on the 1864 flood)"
+  ],
+  "care": "No photographs of the 1864 flood exist; flood photographs often found online show the 1904 flood. Paint from the written accounts.",
+  "horizon": 0.25,
+  "sky": "#9AA2AC",
+  "zones": [
+   {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 96,
+    "label": "Rain",
+    "kind": "loop"
+   },
+   {
+    "x": 20,
+    "y": 110,
+    "w": 120,
+    "h": 110,
+    "label": "Figures, lantern",
+    "kind": "mass"
+   },
+   {
+    "x": 430,
+    "y": 110,
+    "w": 180,
+    "h": 80,
+    "label": "Tents under water",
+    "kind": "mass"
+   },
+   {
+    "x": 130,
+    "y": 150,
+    "w": 360,
+    "h": 120,
+    "label": "Flood and debris",
+    "kind": "focal"
+   }
+  ],
+  "file": "B18-high-water.dc.html"
+ },
+ {
+  "num": "19",
+  "kind": "Scene · camp",
+  "title": "Night camp",
+  "use": "The Camp screen (rest a day, hunt, load a save) and the trail event ‘Fever in the Wagon’. The story text for the event: a child in the party burns with fever, and nothing in the wagon seems to help except time and the little brown bottle.",
+  "light": "Night: warm firelight on faces and the wagon cover, a lantern glowing inside the wagon, stars overhead, cool blue everywhere else.",
+  "composition": "The household’s wagon at night with a small campfire in front of it, two adults sitting quietly by the fire, the wagon cover glowing from the lantern inside. Cottonwood silhouettes and a wide band of stars. Fire and wagon in the focal band; the figures still and quiet.",
+  "loops": [
+   "Fire flicker and rising sparks",
+   "Stars twinkling",
+   "Lantern glow inside the wagon, breathing slowly"
+  ],
+  "refs": [
+   "Emigrant wagons and camp gear of the 1860s",
+   "Accounts of travel on the Overland Trail (to research)"
+  ],
+  "care": "",
+  "horizon": 0.45,
+  "sky": "#AEB6C4",
+  "zones": [
+   {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 106,
+    "label": "Stars",
+    "kind": "loop"
+   },
+   {
+    "x": 180,
+    "y": 150,
+    "w": 300,
+    "h": 130,
+    "label": "Wagon and fire",
+    "kind": "focal"
+   },
+   {
+    "x": 380,
+    "y": 160,
+    "w": 70,
+    "h": 56,
+    "label": "Lantern",
+    "kind": "loop"
+   },
+   {
+    "x": 270,
+    "y": 222,
+    "w": 90,
+    "h": 66,
+    "label": "Fire, sparks",
+    "kind": "loop"
+   }
+  ],
+  "file": "B19-night-camp.dc.html"
+ },
+ {
+  "num": "20",
+  "kind": "Map · the journey screen",
+  "title": "The trail map",
+  "use": "The full-screen journey map the player opens at any time. You draw the base map only. The game draws over it in red: the route, the six stops, and a marker for where the household is, so these must not be in the art. The six stops sit at fixed points, marked on the rough.",
+  "light": "Not a painting: an engraved map on aged paper, in the style of the 1850s to 1870s government survey maps of the region. Dark brown-black ink on buff paper, slight foxing and darkening at the edges, no colour except the paper.",
+  "composition": "Front Range on the west third, drawn in hachures (rows of short downslope strokes), with foothill hogbacks. The Cache la Poudre runs out of its canyon east past Laporte to Fort Collins, with engraved water lining. Dale Creek and the Overland stage road run north to the Virginia Dale valley. A faint township grid on the plains. Double neat line with latitude and longitude ticks, a title cartouche lower right with a scale of miles, a north arrow top right. Place names in spaced roman capitals, water names in italic.",
+  "loops": [
+   "None. The route and the household marker are drawn by the game."
+  ],
+  "refs": [
+   "G. K. Warren, Map of the Territory of the United States from the Mississippi to the Pacific Ocean (1857), for hachures and lettering of the period",
+   "F. V. Hayden, Geological and Geographical Atlas of Colorado (1877), for engraving style; it is later than 1864, so take style only, not names or settlements",
+   "General Land Office township plats for the Laporte and Fort Collins area, 1860s (BLM GLO Records), for the survey grid",
+   "Library of Congress Geography and Map Division, maps of Colorado Territory, 1861 to 1866"
+  ],
+  "care": "Show only what a map of 1864 could show: no Fort Collins town grid (it was a military camp), no railways. Check every name against an 1860s source. Do not trace a historical map; draw a new one in its style.",
+  "horizon": 0,
+  "sky": "#EEE4CC",
+  "zones": [
+   {
+    "x": 18,
+    "y": 18,
+    "w": 300,
+    "h": 50,
+    "label": "Day and miles (game text)",
+    "kind": "note"
+   },
+   {
+    "x": 496,
+    "y": 22,
+    "w": 80,
+    "h": 80,
+    "label": "Close button",
+    "kind": "note"
+   },
+   {
+    "x": 20,
+    "y": 80,
+    "w": 180,
+    "h": 380,
+    "label": "Front Range, hachured",
+    "kind": "mass"
+   },
+   {
+    "x": 203,
+    "y": 235,
+    "w": 32,
+    "h": 32,
+    "label": "Laporte",
+    "kind": "focal"
+   },
+   {
+    "x": 102,
+    "y": 200,
+    "w": 32,
+    "h": 32,
+    "label": "Canyon",
+    "kind": "focal"
+   },
+   {
+    "x": 248,
+    "y": 298,
+    "w": 32,
+    "h": 32,
+    "label": "Tree",
+    "kind": "focal"
+   },
+   {
+    "x": 315,
+    "y": 123,
+    "w": 32,
+    "h": 32,
+    "label": "Dale",
+    "kind": "focal"
+   },
+   {
+    "x": 394,
+    "y": 249,
+    "w": 32,
+    "h": 32,
+    "label": "Mason",
+    "kind": "focal"
+   },
+   {
+    "x": 506,
+    "y": 291,
+    "w": 32,
+    "h": 32,
+    "label": "Ft C.",
+    "kind": "focal"
+   },
+   {
+    "x": 466,
+    "y": 336,
+    "w": 142,
+    "h": 110,
+    "label": "Title cartouche",
+    "kind": "note"
+   }
+  ],
+  "file": "B20-trail-map.dc.html"
+ }
+]

@@ -25,3 +25,8 @@ test/test_engine
 tools/_contact.png
 
 tools/emulator/build/
+
+# v2 generated/raw art & build outputs
+art/
+dist/
+sdcard/

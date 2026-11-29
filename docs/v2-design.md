@@ -49,11 +49,15 @@ The reference is Apple's [Human Interface Guidelines](https://developer.apple.co
 **Adapted specifics**
 
 - **Touch targets at least 40 px tall.** Apple's 44 pt minimum is about 7 mm; at 143 ppi that is about 40 px. The resistive panel is less precise than a phone's, so this is a floor, not a goal. v1's buttons are 18 to 26 px.
-- **Typography.** Replace the 5x7 bitmap font with smooth anti-aliased fonts. TFT_eSPI can render `.vlw` smooth fonts loaded from the SD card. Use one open-licence sans-serif family (candidates: Inter, Source Sans 3, Atkinson Hyperlegible) in three sizes: title (about 20 px), body (about 14 px), caption (about 11 px). Check legibility on the real panel before committing.
-- **Layout.** An 8 px spacing grid, 12 px screen margins, and rounded corners of 10 to 12 px on sheets and buttons.
-- **Bottom sheet.** Story text and choices sit in a sheet anchored to the bottom of the screen over the art, like an iOS sheet: a dark translucent-looking panel (the art behind it darkened in software, since true transparency is too costly) with a small grabber bar. Long text pages inside the sheet. The upper part of the screen stays clear for the art and its loops.
-- **Status as a compact bar.** Food, health, morale and the rest become small icons with values in a slim top bar; tapping it opens a full status sheet with the reputations.
-- **Colour.** A restrained palette drawn from the landscape: dusk blue, cottonwood green, sandstone, river grey, with one accent (warm amber) reserved for the primary action and progress. Text is white or near-white on dark sheets for contrast.
+**Approved direction (2026-11-24): cinematic, museum-crisp.** The interface should feel like a modern museum or gallery interactive and get out of the way of the paintings. This replaces an earlier iOS-sheet styling.
+
+- **Typography.** Replace the 5x7 bitmap font with smooth anti-aliased `.vlw` fonts (TFT_eSPI smooth fonts). EB Garamond for titles and story text; Libre Franklin in letter-spaced capitals for small labels (place and date, "TAP TO READ", stat names). Both are open licence. Check legibility on the real panel before committing.
+- **Layout.** An 8 px spacing grid and 18 px screen margins. Hairline rules (1 px) separate groups; no cards or panels.
+- **Text over the painting.** The painting runs edge to edge. Story text and choices sit directly on its lower part, over a gradient that darkens the bottom third (and a lighter one along the top edge for labels). The darkening is applied to pixel rows as the painting streams from SD, so it costs almost nothing. The upper middle of the frame stays clear for the subject and its loops.
+- **Buttons and choices.** Square corners (2 px radius at most). The primary action is solid white with black text; secondary actions are a 1 px white outline. Choices are a numbered list (italic 1, 2, 3) separated by hairlines.
+- **Status.** A household screen laid out like museum labels: spaced-capital names, large Garamond numbers, reputations in italic. The map is white line-work on black.
+- **Colour.** Black and white only, with white at reduced opacity for secondary text. All colour comes from the art.
+- **Journey map.** The one screen with its own look: a period government-survey map (hachured Front Range, engraved river, township grid, cartouche, scale of miles) in brown-black ink on buff paper. The base map is an art asset (brief 20, one 320x240 image on SD); the game draws the route, stops and the household's position over it in red, from each stop's `mapX`/`mapY`.
 - **Motion in the interface.** Short and functional only: a sheet sliding up (about 150 ms) and pressed states. No decorative transitions that would block input.
 
 **Screens to design:** title, event (art plus sheet with 2 to 3 choices), result ("what changed"), travel menu, camp, trade, map, status sheet, ending.

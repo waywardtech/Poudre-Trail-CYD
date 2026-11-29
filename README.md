@@ -38,6 +38,17 @@ You lead a household down the Cache la Poudre in May 1864, from Laporte to the h
 
 A 3.5" ESP32-3248S035R environment (`esp32-3248S035R`) also exists in `platformio.ini`; see the known issues.
 
+## Install a release (no build needed)
+
+Every version stays on the [Releases page](https://github.com/waywardtech/Poudre-Trail-CYD/releases), so you can go back to any of them. [v1.0](https://github.com/waywardtech/Poudre-Trail-CYD/releases/tag/v1.0.0) has one file per board, each a complete image written at address 0:
+
+```bash
+pip install esptool
+esptool.py --chip esp32 --port COM4 write_flash 0x0 poudre-trail-v1.0.0-esp32-2432S028R.bin
+```
+
+Use your own serial port (`/dev/ttyUSB0` on Linux) and the file for your board. To switch versions, flash the other file; the SD card does not need to change, because v2 keeps its files in its own `/v2/` folder.
+
 ## Build and flash
 
 ```bash

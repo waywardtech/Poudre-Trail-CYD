@@ -79,9 +79,9 @@ inline void touchDebugDump() {
     if (lgfxTouchRaw(x, y, z)) Serial.printf("[TDBG] x=%d y=%d size=%d\n", x, y, z);
 }
 
-inline bool sdBegin() {
+inline bool sdBegin(uint32_t hz = 4000000) {
     sdSpi().begin(PIN_SD_SCLK, PIN_SD_MISO, PIN_SD_MOSI, PIN_SD_CS);
-    return SD.begin(PIN_SD_CS, sdSpi(), 4000000);
+    return SD.begin(PIN_SD_CS, sdSpi(), hz);
 }
 
 #else
@@ -123,7 +123,7 @@ inline bool touchRead(int& x, int& y) {
     return true;
 }
 
-inline bool sdBegin() { return SD.begin(PIN_SD_CS, SPI, 4000000); }
+inline bool sdBegin(uint32_t hz = 4000000) { return SD.begin(PIN_SD_CS, SPI, hz); }
 #endif
 
 }  // namespace cyd
