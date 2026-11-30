@@ -107,7 +107,7 @@ static void opArrow(int x, int y, int len, uint16_t c) {
 }
 
 // Touch targets.
-enum Action { A_NONE, A_READ, A_SCENE, A_MORE, A_DECIDE, A_BACK_READ, A_CONTINUE, A_CHOOSE };
+enum Action { A_NONE, A_READ, A_SCENE, A_MORE, A_DECIDE, A_BACK_READ, A_CONTINUE, A_CHOOSE, A_MAP };
 struct Hit { int x, y, w, h; Action act; int idx; bool pressable; };
 static std::vector<Hit> hits;
 static int pressedHit = -1;
@@ -386,6 +386,9 @@ static void setReadingScrim(int contentTop) {
 static void buildScreen() {
     ops.clear(); hits.clear(); pressedHit = -1;
     addPlaceLabel();
+    // A 40-pixel touch target, separate from the scene's read target.
+    opText(FONT_LABEL, "MAP", W - M, 17, C_WHITE, TR_DATUM);
+    hits.push_back({W - 52, 0, 52, 40, A_MAP, 0, false});
     const int textW = W - 2 * M;
 
     if (screen == S_SCENE) {
@@ -521,8 +524,62 @@ static void refreshSnapshot() {
     page = 0;
 }
 
+// Guide coordinates are derived from the location percentages using the
+// accepted map's 280 x 175 placement rectangle on the 320 x 240 canvas.
+static int mapX(int pct) { return 20 + constrain(pct, 0, 100) * 280 / 100; }
+static int mapY(int pct) { return 45 + constrain(pct, 0, 100) * 175 / 100; }
+static bool mapVisible = false;
+
+static void drawJourneyMap() {
+    mapVisible = true;
+    File map = SD.open("/v2/scenes/20-trail-map.raw");
+    if (!map || map.size() != (uint32_t)W * H * 2) {
+        if (map) map.close();
+        T->fillScreen(C_BLACK);
+        T->setTextFont(1); T->setTextSize(1);
+        T->setTextColor(C_WHITE, C_BLACK);
+        T->drawString("Map unavailable on SD card", 18, 105, 1);
+        T->drawString("Tap anywhere to return", 18, 125, 1);
+        Serial.println("[PROTO] map asset missing or invalid");
+        return;
+    }
+    uint16_t* pixels = (uint16_t*)strip->getPointer();
+    for (int y = 0; y < H; y += STRIP) {
+        const int rows = min(STRIP, H - y);
+        if (map.read((uint8_t*)pixels, rows * W * 2) != rows * W * 2) {
+            map.close(); T->fillScreen(C_BLACK);
+            T->setTextColor(C_WHITE, C_BLACK);
+            T->drawString("Map read failed - tap to return", 18, 110, 1);
+            Serial.println("[PROTO] map read failed");
+            return;
+        }
+        T->setSwapBytes(true);
+        T->pushImage(0, y, W, rows, pixels);
+    }
+    map.close();
+    const uint16_t red = 0xB800;
+    const auto& route = G->route();
+    for (size_t i = 1; i < route.size(); ++i)
+        T->drawLine(mapX(route[i-1].mapX), mapY(route[i-1].mapY),
+                    mapX(route[i].mapX), mapY(route[i].mapY), red);
+    T->setTextFont(1); T->setTextSize(1); T->setTextColor(red);
+    for (size_t i = 0; i < route.size(); ++i) {
+        int x = mapX(route[i].mapX), y = mapY(route[i].mapY);
+        T->fillCircle(x, y, 3, red);
+        if (i == G->routeIndex()) T->drawCircle(x, y, 6, red);
+        int tx = i == route.size() - 1 ? x - T->textWidth(route[i].name.c_str()) : x + 5;
+        T->drawString(route[i].name.c_str(), constrain(tx, 2, W - T->textWidth(route[i].name.c_str()) - 2), y + 4, 1);
+        Serial.printf("[PROTO] map stop %s %d,%d\n", route[i].name.c_str(), x, y);
+    }
+    T->fillRect(0, 0, W, 18, C_BLACK);
+    T->setTextColor(C_WHITE, C_BLACK);
+    T->drawString("JOURNEY MAP", 6, 5, 1);
+    T->drawString("TAP TO CLOSE", W - 78, 5, 1);
+}
+
 static void perform(const Hit& h) {
     switch (h.act) {
+    case A_MAP:       drawJourneyMap(); break;
     case A_READ:      show(S_READ); break;
     case A_SCENE:     show(S_SCENE); break;
     case A_BACK_READ: show(S_READ); break;
@@ -603,9 +660,11 @@ void run(TFT_eSPI& tft, GameEngine& game) {
     bool wasDown = false; int downHit = -1, upCount = 0;
     for (;;) {
         uint32_t f0 = micros();
-        drawBirds(frame);
-        drawSmoke(frame);
-        drawWindow(frame);
+        if (!mapVisible) {
+            drawBirds(frame);
+            drawSmoke(frame);
+            drawWindow(frame);
+        }
         busyUs += micros() - f0; ++frames;
 
         int tx, ty;
@@ -614,13 +673,14 @@ void run(TFT_eSPI& tft, GameEngine& game) {
             upCount = 0;
             if (!wasDown) {
                 wasDown = true;
-                downHit = hitAt(tx, ty);
+                downHit = mapVisible ? -1 : hitAt(tx, ty);
                 Serial.printf("[PROTO] touch %d,%d -> hit %d\n", tx, ty, downHit);
                 if (downHit >= 0 && hits[downHit].pressable) setPressed(downHit);
             }
         } else if (wasDown && ++upCount >= 2) {     // released
             wasDown = false;
-            if (downHit >= 0) { Hit h = hits[downHit]; downHit = -1; perform(h); }
+            if (mapVisible) { mapVisible = false; lastLabel = ""; show(screen); }
+            else if (downHit >= 0) { Hit h = hits[downHit]; downHit = -1; perform(h); }
         }
 
         if (millis() - statT >= 5000) {
