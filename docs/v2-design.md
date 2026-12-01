@@ -90,6 +90,15 @@ Goal: replace v1's stylised art with **more realistic, painterly illustrations**
 4. **Port every screen** to the new components.
 5. **Release v2.0.0:** full tap-through on hardware, then merge `v2` into `main`.
 
+### Status (2026-12-01)
+
+The `v2-proto` build (`src/v2_proto.cpp`) now plays the whole journey in the v2 style: the title, every stop and story with its painting, choices and outcomes, trading, camp, saving and loading (`/saves/slot1.sav`, the same format as v1), the household screen, and the ending.
+
+- **Journey map.** Zooms 1x, 2x and 4x with the + and − buttons. At 2x and 4x, drag to pan. The route, dots, names and the household's pin are redrawn at each zoom, and the names move to avoid each other. Tapping a stop opens a sheet with the distance and days; from the travel screen, "Travel here" goes to the next stop, and "Head this way" goes one stop toward a farther one.
+- **SD card.** Copy `data/v2/` to `/v2/`. The 2x and 4x map levels are `data/v2/map/z2.raw` and `z4.raw`, made by `tools/v2/make_map_zoom.py` from the accepted map. Without them the map stays at 1x.
+- **Loops.** Only the Laporte painting has loops (birds, smoke, window); they pass behind the text. The other paintings wait on the artist's painted loops.
+- **Testing over serial.** `t X Y` taps, `d X0 Y0 X1 Y1` drags, `state` lists the screen and its touch targets, and `shot` sends the screen as raw RGB565.
+
 ## 6. Open questions
 
 - Which font family reads best on this panel at 11 to 14 px?

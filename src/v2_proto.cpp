@@ -1,6 +1,6 @@
-// v2 prototype: one scene (Laporte) in the approved v2 style, driven by the real
-// engine. Build: pio run -e v2-proto -t upload. Assets: tools/v2/make_proto_assets.py,
-// copied to /v2/ on the SD card. Design: docs/v2-design.md section 3.
+// v2 game: the whole journey in the approved v2 style, driven by the real engine.
+// Build: pio run -e v2-proto -t upload. Assets: data/v2/ copied to /v2/ on the SD
+// card (scenes, bird sprite, map zoom levels). Design: docs/v2-design.md section 3.
 //
 // Style: cinematic, museum-crisp. The painting runs edge to edge; text sits on it
 // over gradient scrims (no panels). Black and white only, hairline rules, square
@@ -8,14 +8,24 @@
 // text and spaced-capital labels.
 //
 // Rendering: there is no RAM for a full-screen buffer, so the screen is rebuilt in
-// 24-row strips. Each strip is read from /v2/scenes/02-laporte.raw, darkened by the scrim for
-// its rows, has the overlay (text, rules, buttons) drawn into it, then is pushed.
-// Smooth-font edges blend against the real strip pixels. Small loops (birds, smoke,
-// a flickering window) keep only the background behind them, apply the same scrim,
-// and stop at the top of the text.
+// 24-row strips. Each strip is read from the scene's .raw file, darkened by the
+// scrim for its rows, has the overlay (text, rules, buttons) drawn into it, then is
+// pushed. Smooth-font edges blend against the real strip pixels. Small loops (birds,
+// smoke, a flickering window on the Laporte painting) keep the background and the
+// finished pixels behind them, so they pass behind the text instead of over it.
+//
+// The journey map reads a 320x240 window out of one of three zoom levels and draws
+// the route, stop names and the household's marker at that scale. Tapping a stop
+// offers to travel toward it.
+//
+// Serial commands (115200, one per line) drive the game from a PC for testing:
+//   t X Y          tap at X,Y            d X0 Y0 X1 Y1   drag
+//   shot           dump the screen: "SHOT 153600\n", raw RGB565 big-endian, "\nEND"
+//   state          print the mode, screen and touch targets
 #ifdef V2_PROTO
 
 #include <Arduino.h>
+#include <climits>
 #include <SD.h>
 #include <TFT_eSPI.h>
 #include <vector>
@@ -38,17 +48,30 @@ static constexpr uint16_t C_WHITE = 0xFFFF;
 static constexpr uint16_t C_BLACK = 0x0000;
 static constexpr uint16_t C_TEXT  = 0xEF5C;   // #EDEAE3 body text
 static constexpr uint16_t C_DIM   = 0xB596;   // white at ~70%
+static constexpr uint16_t C_WARN  = 0xFCD3;   // low supplies
 static constexpr uint8_t  A_RULE  = 89;       // hairline: white at 35%
 static constexpr uint8_t  A_PRESS = 46;       // pressed row: white at 18%
+
+// Map colours.
+static constexpr uint16_t C_INK   = 0x9000;   // dark red, readable on the buff paper
+static constexpr uint16_t C_PAPER = 0xF71A;   // #F0E2D0 halo behind the names
+static constexpr uint16_t C_PIN   = 0xC800;   // the household's marker
 
 // Line heights per font, device px.
 static constexpr int LH_TITLE = 25, LH_QUOTE = 21, LH_BODY = 17, LH_LABEL = 12;
 
+static const char* SAVE_PATH = "/saves/slot1.sav";
+
 // --- Colour helpers --------------------------------------------------------
 static inline uint16_t blend565(uint16_t bg, uint16_t fg, uint8_t a) {
-    uint32_t rb = ((fg & 0xF81F) * a + (bg & 0xF81F) * (255 - a)) >> 8;
-    uint32_t g  = ((fg & 0x07E0) * a + (bg & 0x07E0) * (255 - a)) >> 8;
-    return (uint16_t)((rb & 0xF81F) | (g & 0x07E0));
+    // Each channel on its own: blending red and blue in one word lets red's
+    // low-order bits spill into blue after the shift, which shows as blue noise
+    // wherever the scrim darkens the painting.
+    const uint32_t ia = 255 - a;
+    uint32_t r = ((fg >> 11) * a + (bg >> 11) * ia + 127) / 255;
+    uint32_t g = (((fg >> 5) & 0x3F) * a + ((bg >> 5) & 0x3F) * ia + 127) / 255;
+    uint32_t b = ((fg & 0x1F) * a + (bg & 0x1F) * ia + 127) / 255;
+    return (uint16_t)((r << 11) | (g << 5) | b);
 }
 
 // --- Scrim -----------------------------------------------------------------
@@ -57,7 +80,7 @@ static inline uint16_t blend565(uint16_t bg, uint16_t fg, uint8_t a) {
 struct Scrim { int top = H, ramp = H; float a1 = 0, a2 = 0; };
 static Scrim scrim;
 static constexpr int TOP_SCRIM_H = 55;
-static constexpr float TOP_SCRIM_A = 0.55f;
+static constexpr float TOP_SCRIM_A = 0.68f;   // the two-line place/date label needs it on bright skies
 
 static uint8_t scrimAlpha(int y) {
     float t = y < TOP_SCRIM_H ? TOP_SCRIM_A * (1.0f - (float)y / TOP_SCRIM_H) : 0.0f;
@@ -107,40 +130,57 @@ static void opArrow(int x, int y, int len, uint16_t c) {
 }
 
 // Touch targets.
-enum Action { A_NONE, A_READ, A_SCENE, A_MORE, A_DECIDE, A_BACK_READ, A_CONTINUE, A_CHOOSE, A_MAP };
+enum Action {
+    A_NONE, A_READ, A_SCENE, A_MORE, A_DECIDE, A_BACK_READ, A_CONTINUE, A_CHOOSE,
+    A_MAP, A_HOUSEHOLD, A_CLOSE_HOUSEHOLD,
+    M_CLOSE, M_ZOOM_IN, M_ZOOM_OUT, M_STOP, M_TRAVEL, M_CANCEL
+};
+static const char* actionName(Action a) {
+    static const char* n[] = {"none", "read", "scene", "more", "decide", "back-read", "continue", "choose",
+                              "map", "household", "close-household",
+                              "map-close", "zoom-in", "zoom-out", "stop", "travel", "cancel"};
+    return n[a];
+}
 struct Hit { int x, y, w, h; Action act; int idx; bool pressable; };
 static std::vector<Hit> hits;
 static int pressedHit = -1;
 
-// --- Strip renderer --------------------------------------------------------
 static TFT_eSprite* strip;
 static File bgFile;
+static String sceneSlug;
+static bool loopsOn = false;     // the Laporte painting's birds, smoke and window
+static bool shotOn = false;      // "shot": copy each pushed strip to serial
 
-struct Patch { int x, y, w, h; uint16_t* px; };
-static Patch sky   = {V2_SKY_X, V2_SKY_Y, V2_SKY_W, V2_SKY_H, nullptr};
-static Patch smoke = {V2_SMOKE_X, V2_SMOKE_Y, V2_SMOKE_W, V2_SMOKE_H, nullptr};
-static Patch win   = {V2_WINDOW_X, V2_WINDOW_Y, V2_WINDOW_W, V2_WINDOW_H, nullptr};
+// A patch keeps the painting behind a loop (px) and what was finally pushed there
+// (fin), so a loop frame can put the text back on top of itself.
+struct Patch { int x, y, w, h; uint16_t* px; uint16_t* fin; };
+static Patch sky   = {V2_SKY_X, V2_SKY_Y, V2_SKY_W, V2_SKY_H, nullptr, nullptr};
+static Patch smoke = {V2_SMOKE_X, V2_SMOKE_Y, V2_SMOKE_W, V2_SMOKE_H, nullptr, nullptr};
+static Patch win   = {V2_WINDOW_X, V2_WINDOW_Y, V2_WINDOW_W, V2_WINDOW_H, nullptr, nullptr};
 static Patch* patches[] = {&sky, &smoke, &win};
 
 static uint16_t stripColorAt(uint16_t x, uint16_t y) { return strip->readPixel(x, y); }
+
+// Blend a rectangle of the strip (which holds rows sy.. in panel byte order).
+static void stripBlend(int x, int y, int w, int h, int sy, int rows, uint16_t color, uint8_t alpha) {
+    int y0 = max(y, sy), y1 = min(y + h, sy + rows);
+    int x0 = max(x, 0), x1 = min(x + w, W);
+    uint16_t* img = (uint16_t*)strip->getPointer();
+    for (int yy = y0; yy < y1; ++yy)
+        for (int xx = x0; xx < x1; ++xx) {
+            uint16_t& p = img[(yy - sy) * W + xx];
+            p = __builtin_bswap16(alpha == 255 ? color : blend565(__builtin_bswap16(p), color, alpha));
+        }
+}
 
 static void drawOpsInto(int sy, int rows) {
     const uint8_t* loaded = nullptr;
     for (const Op& o : ops) {
         if (o.y1 <= sy || o.y0 >= sy + rows) continue;
         switch (o.kind) {
-        case OP_FILL: {
-            int y0 = max(o.y, sy), y1 = min(o.y + o.h, sy + rows);
-            int x0 = max(o.x, 0), x1 = min(o.x + o.w, W);
-            uint16_t* img = (uint16_t*)strip->getPointer();
-            for (int y = y0; y < y1; ++y)
-                for (int x = x0; x < x1; ++x) {
-                    uint16_t& p = img[(y - sy) * W + x];
-                    uint16_t c = __builtin_bswap16(p);
-                    p = __builtin_bswap16(o.alpha == 255 ? o.color : blend565(c, o.color, o.alpha));
-                }
+        case OP_FILL:
+            stripBlend(o.x, o.y, o.w, o.h, sy, rows, o.color, o.alpha);
             break;
-        }
         case OP_ARROW: {
             int y = o.y - sy;
             strip->drawFastHLine(o.x, y, o.w, o.color);
@@ -176,20 +216,36 @@ static uint32_t renderRows(int y0, int y1) {
     uint16_t* img = (uint16_t*)strip->getPointer();
     for (int sy = y0; sy < y1; sy += STRIP) {
         int rows = min(STRIP, y1 - sy);
-        bgFile.seek((uint32_t)sy * W * 2);
-        bgFile.read((uint8_t*)img, rows * W * 2);               // RGB565 little-endian
-        for (Patch* p : patches)
-            for (int r = 0; r < rows; ++r) {
-                int yy = sy + r;
-                if (yy < p->y || yy >= p->y + p->h) continue;
-                memcpy(&p->px[(yy - p->y) * p->w], &img[r * W + p->x], p->w * 2);
-            }
+        const int want = rows * W * 2;
+        int got = -1;
+        if (bgFile) {
+            got = bgFile.seek((uint32_t)sy * W * 2) ? bgFile.read((uint8_t*)img, want) : -1;
+            if (got != want)       // retry once on a short read
+                got = bgFile.seek((uint32_t)sy * W * 2) ? bgFile.read((uint8_t*)img, want) : -1;
+        }
+        if (got != want) memset(img, 0x10, want);                 // missing scene: near black
+        if (loopsOn)
+            for (Patch* p : patches)
+                for (int r = 0; r < rows; ++r) {
+                    int yy = sy + r;
+                    if (yy < p->y || yy >= p->y + p->h) continue;
+                    memcpy(&p->px[(yy - p->y) * p->w], &img[r * W + p->x], p->w * 2);
+                }
         for (int r = 0; r < rows; ++r) {
             uint16_t* row = &img[r * W];
             darkenRow(row, W, scrimAlpha(sy + r));
             for (int x = 0; x < W; ++x) row[x] = __builtin_bswap16(row[x]);   // sprite order
         }
         drawOpsInto(sy, rows);
+        if (loopsOn)
+            for (Patch* p : patches)
+                for (int r = 0; r < rows; ++r) {
+                    int yy = sy + r;
+                    if (yy < p->y || yy >= p->y + p->h) continue;
+                    for (int c = 0; c < p->w; ++c)
+                        p->fin[(yy - p->y) * p->w + c] = __builtin_bswap16(img[r * W + p->x + c]);
+                }
+        if (shotOn) Serial.write((const uint8_t*)img, rows * W * 2);
         T->setSwapBytes(false);     // strip is already in panel byte order
         T->pushImage(0, sy, W, rows, img);
         T->setSwapBytes(true);
@@ -198,7 +254,7 @@ static uint32_t renderRows(int y0, int y1) {
 }
 
 // --- Loops -----------------------------------------------------------------
-static int textTop = H;           // loops stop above the text
+static int textTop = H;           // loops stop above the reading text
 static uint16_t compose[64 * 64];
 
 struct Sprite { int frames = 0, w = 0, h = 0; std::vector<uint8_t> data; };
@@ -216,11 +272,22 @@ static bool loadSprite(const char* path, Sprite& s) {
     return true;
 }
 
-// Push the compose buffer (w x h at x,y) with the scrim applied, clipped above the text.
-static void pushClipped(int x, int y, int w, int h) {
+// Push the compose buffer (w x h at screen x,y, inside patch p) with the scrim
+// applied. Wherever the last full render drew something over the painting (text,
+// rules), that pixel wins, so the loop passes behind the overlay.
+static void pushClipped(const Patch& p, int x, int y, int w, int h) {
     int vis = min(h, textTop - y);
     if (vis <= 0) return;
-    for (int r = 0; r < vis; ++r) darkenRow(&compose[r * w], w, scrimAlpha(y + r));
+    for (int r = 0; r < vis; ++r) {
+        uint8_t a = scrimAlpha(y + r);
+        int pr = y - p.y + r;
+        for (int c = 0; c < w; ++c) {
+            int pi = pr * p.w + (x - p.x + c);
+            uint16_t base = a ? blend565(p.px[pi], C_BLACK, a) : p.px[pi];
+            uint16_t& v = compose[r * w + c];
+            v = p.fin[pi] != base ? p.fin[pi] : (a ? blend565(v, C_BLACK, a) : v);
+        }
+    }
     T->pushImage(x, y, w, vis, compose);
 }
 
@@ -258,7 +325,7 @@ static void drawBirds(uint32_t frame) {
                 if (p[2]) compose[cy * cw + cx] = blend565(compose[cy * cw + cx], p[0] | (p[1] << 8), p[2]);
             }
         }
-        pushClipped(sky.x + x0, sky.y + y0, cw, ch);
+        pushClipped(sky, sky.x + x0, sky.y + y0, cw, ch);
     }
 }
 
@@ -289,7 +356,7 @@ static void drawSmoke(uint32_t frame) {
                 compose[y * sw + x] = blend565(compose[y * sw + x], 0xCE79, a);
             }
     }
-    pushClipped(smoke.x, smoke.y, sw, sh);
+    pushClipped(smoke, smoke.x, smoke.y, sw, sh);
 }
 
 static void drawWindow(uint32_t frame) {
@@ -299,7 +366,7 @@ static void drawWindow(uint32_t frame) {
     glow = constrain(glow, 0.35f, 0.85f);
     for (int i = 0; i < win.w * win.h; ++i)
         compose[i] = blend565(win.px[i], 0xFE8F, (uint8_t)(glow * 170));
-    pushClipped(win.x, win.y, win.w, win.h);
+    pushClipped(win, win.x, win.y, win.w, win.h);
 }
 
 // --- Text ------------------------------------------------------------------
@@ -338,25 +405,175 @@ static String ellipsize(const uint8_t* font, String s, int width) {
     return s + "\xE2\x80\xA6";
 }
 
-// --- Screens ---------------------------------------------------------------
-enum Screen { S_SCENE, S_READ, S_CHOICE, S_OUTCOME };
-static Screen screen = S_SCENE;
+static String upper(const String& s) { String r = s; r.toUpperCase(); return r; }
+static String upper(const std::string& s) { return upper(String(s.c_str())); }
+
+// --- Game state ------------------------------------------------------------
+enum Screen { S_SCENE, S_READ, S_CHOICE, S_OUTCOME, S_HOUSEHOLD };
+static Screen screen = S_SCENE, beforeHousehold = S_SCENE;
 static Snapshot snap;
-static int page = 0;
-static String lastLabel;
+static int page = 0, optPage = 0;
+static String note;              // a one-line message on the choice screen ("Journey saved.")
+static String lastTopKey;
 
-static String upper(const std::string& s) { String r = s.c_str(); r.toUpperCase(); return r; }
+static void refreshSnapshot() {
+    snap = G->snapshot();
+    page = 0; optPage = 0; note = "";
+}
 
-// "LAPORTE — MAY 12, 1864", top left, on the top scrim.
-static void addPlaceLabel() {
-    String place = upper(snap.locationName), date = upper(snap.dateLabel);
-    int x = M;
+static const Location* currentStop() {
+    const auto& r = G->route();
+    return G->routeIndex() < r.size() ? &r[G->routeIndex()] : nullptr;
+}
+static int totalMiles() { return G->route().empty() ? 0 : G->route().back().milesFromStart; }
+static int travelDays(int miles) { return max(1, (abs(miles) + 4) / 5); }   // as the engine counts
+
+static bool saveGame() {
+    SD.mkdir("/saves");
+    File f = SD.open(SAVE_PATH, FILE_WRITE);
+    if (!f) return false;
+    std::string s = G->serializeSave();
+    size_t n = f.write((const uint8_t*)s.data(), s.size());
+    f.close();
+    return n == s.size();
+}
+
+static bool loadGame() {
+    File f = SD.open(SAVE_PATH);
+    if (!f) return false;
+    String t = f.readString();
+    f.close();
+    return t.length() && G->loadSaveText(t.c_str());
+}
+
+// Which painting goes with what the engine is showing.
+static String sceneForStop(const std::string& id) {
+    if (id == "laporte") return "02-laporte";
+    if (id == "canyon_mouth") return "04-canyon";
+    if (id == "council_tree") return "06-council-tree";
+    if (id == "virginia_dale") return "08-virginia-dale";
+    if (id == "mason_claim") return "10-mason-claim";
+    if (id == "fort_collins") return "12-fort-collins";
+    return "02-laporte";
+}
+
+static String sceneFor(const Snapshot& s) {
+    if (s.mode == GameMode::TITLE) return "01-cover";
+    if (s.mode == GameMode::VICTORY) return "12-fort-collins";
+    if (s.mode == GameMode::GAME_OVER) return "19-night-camp";
+    if (s.mode == GameMode::TRAVEL || s.mode == GameMode::TRADE) return sceneForStop(s.locationId);
+    if (s.headline == "A Map With Blanks" || s.headline == "The Survey") return "13-ames";
+    static const struct { const char* key; const char* slug; } byImage[] = {
+        {"janis", "03-janis"}, {"willow", "05-willow"}, {"friday", "07-friday"},
+        {"virginia.png", "09-virginia"}, {"mason.png", "11-mason"}, {"map_table", "14-map"},
+        {"old_point", "15-stone-point"}, {"trail_road", "16-trail"}, {"river_ford", "17-ford"},
+        {"high_water", "18-high-water"}, {"night_camp", "19-night-camp"}, {"title", "01-cover"},
+    };
+    for (const auto& m : byImage)
+        if (s.imagePath.find(m.key) != std::string::npos) return m.slug;
+    return sceneForStop(s.locationId);
+}
+
+static bool openScene(const String& slug) {
+    if (slug == sceneSlug && bgFile) return false;
+    if (bgFile) bgFile.close();
+    sceneSlug = slug;
+    String path = "/v2/scenes/" + slug + ".raw";
+    bgFile = SD.open(path);
+    if (!bgFile || bgFile.size() != (uint32_t)W * H * 2)
+        Serial.printf("[V2] scene missing or wrong size: %s\n", path.c_str());
+    loopsOn = slug == "02-laporte";
+    if (loopsOn) initBirds();
+    return true;
+}
+
+// --- Options on the choice screen ------------------------------------------
+enum { O_START = -1, O_LOAD = -2, O_TRAVEL = -3, O_TRADE = -4, O_CAMP = -5, O_SAVE = -6, O_MORE = -7 };
+struct Opt { String label; int code; };
+static std::vector<Opt> shownOpts;
+
+static std::vector<Opt> options() {
+    std::vector<Opt> o;
+    switch (snap.mode) {
+    case GameMode::TITLE:
+        o = {{"Begin the journey", O_START}, {"Load the saved journey", O_LOAD}};
+        break;
+    case GameMode::TRAVEL: {
+        const auto& r = G->route();
+        size_t i = G->routeIndex();
+        if (i + 1 < r.size())
+            o.push_back({"Travel on to " + String(r[i + 1].name.c_str()) + ", " +
+                         (r[i + 1].milesFromStart - r[i].milesFromStart) + " miles", O_TRAVEL});
+        if (i < r.size() && r[i].hasTradingPost) o.push_back({"Trade at the post", O_TRADE});
+        o.push_back({"Make camp", O_CAMP});
+        o.push_back({"Save the journey", O_SAVE});
+        break;
+    }
+    case GameMode::CAMP:
+        o = {{"Rest a day", 0}, {"Hunt (3 cartridges)", 1}, {"Load the saved journey", O_LOAD}, {"Break camp", 3}};
+        break;
+    case GameMode::EVENT:
+    case GameMode::TRADE:
+        for (size_t i = 0; i < snap.optionLabels.size(); ++i) o.push_back({snap.optionLabels[i].c_str(), (int)i});
+        break;
+    case GameMode::RESULT:
+        o = {{"Continue", 0}};
+        break;
+    case GameMode::VICTORY:
+    case GameMode::GAME_OVER:
+        o = {{"Begin a new journey", O_START}, {"Load the saved journey", O_LOAD}};
+        break;
+    }
+    return o;
+}
+
+// The line between the question and the choices, or "" for none.
+static String choiceNote() {
+    if (note.length()) return note;
+    const Resources& r = snap.resources;
+    switch (snap.mode) {
+    case GameMode::TRADE: {
+        String n = String(r.tradeGoods) + " trade goods to spend.";
+        if (snap.footer != "Choose a trade.") n = String(snap.footer.c_str()) + " " + n;
+        return n;
+    }
+    case GameMode::CAMP:
+        if (snap.footer != "Camp.") return snap.footer.c_str();
+        return "Food " + String(r.food) + ", cartridges " + String(r.ammunition) + ", health " + String(r.health) + "%.";
+    default: return "";
+    }
+}
+
+// --- Screens ---------------------------------------------------------------
+// The top line: "LAPORTE — MAY 12" on the left, SUPPLIES and MAP on the right.
+static void addTopBar() {
     const int y = 17;
-    opText(FONT_LABEL, place, x, y, C_WHITE);
-    x += textWidth(FONT_LABEL, place) + 4;
-    opText(FONT_LABEL, "\xE2\x80\x94", x, y, C_DIM);
-    x += textWidth(FONT_LABEL, "\xE2\x80\x94") + 6;
-    opText(FONT_LABEL, date, x, y, C_WHITE);
+    int right = W - M;
+    if (snap.mode == GameMode::TITLE) {
+        opText(FONT_LABEL, "CACHE LA POUDRE VALLEY", M, y, C_WHITE);
+        opText(FONT_LABEL, "1864", W - M, y, C_DIM, TR_DATUM);
+        return;
+    }
+    if (screen == S_HOUSEHOLD) {
+        opText(FONT_LABEL, "CLOSE", right, y, C_WHITE, TR_DATUM);
+        right -= textWidth(FONT_LABEL, "CLOSE");
+        hits.push_back({right - 12, 0, W - right + 12, 40, A_CLOSE_HOUSEHOLD, 0, false});
+    } else {
+        int mw = textWidth(FONT_LABEL, "MAP");
+        opText(FONT_LABEL, "MAP", right, y, C_WHITE, TR_DATUM);
+        hits.push_back({right - mw - 10, 0, W - (right - mw - 10), 40, A_MAP, 0, false});
+        right -= mw + 16;
+        int sw = textWidth(FONT_LABEL, "SUPPLIES");
+        opText(FONT_LABEL, "SUPPLIES", right, y, C_WHITE, TR_DATUM);
+        hits.push_back({right - sw - 6, 0, sw + 12, 40, A_HOUSEHOLD, 0, false});
+        right -= sw;
+    }
+    String date = snap.dateLabel.c_str();
+    int comma = date.indexOf(',');
+    if (comma > 0) date = date.substring(0, comma);
+    // Place on the first line, date under it, so long names never squeeze the date.
+    opText(FONT_LABEL, ellipsize(FONT_LABEL, upper(snap.locationName), right - M - 12), M, y, C_WHITE);
+    opText(FONT_LABEL, upper(date), M, y + 15, C_TEXT);
 }
 
 // A text action on the right edge with an arrow ("DECIDE ->"), above a hairline.
@@ -383,17 +600,61 @@ static void setReadingScrim(int contentTop) {
     scrim.a1 = 0.80f; scrim.a2 = 0.92f;
 }
 
+static String decideLabel() {
+    switch (snap.mode) {
+    case GameMode::EVENT: return "DECIDE";
+    case GameMode::TITLE: return "BEGIN";
+    case GameMode::TRAVEL: return "WHAT NEXT";
+    default: return "CHOOSE";
+    }
+}
+
+static void buildHousehold() {
+    scrim.top = 0; scrim.ramp = 70; scrim.a1 = 0.80f; scrim.a2 = 0.90f;
+    textTop = 0;
+    const Resources& r = snap.resources;
+    const Location* l = currentStop();
+    opText(FONT_TITLE, "Household", M, 34, C_WHITE);
+    opText(FONT_LABEL, "DAY " + String(snap.day) + "  \xC2\xB7  " + String(l ? l->milesFromStart : 0) + " OF " +
+                       String(totalMiles()) + " MILES", M, 63, C_DIM);
+    struct Cell { const char* name; int value; const char* unit; int low; };
+    const Cell cells[] = {
+        {"FOOD", r.food, " lb", 25}, {"CARTRIDGES", r.ammunition, "", 3},
+        {"MEDICINE", r.medicine, "", 0}, {"TRADE GOODS", r.tradeGoods, "", 0},
+        {"HORSES", r.horseCondition, "%", 30}, {"HEALTH", r.health, "%", 30},
+        {"MORALE", r.morale, "%", 30},
+    };
+    const int colW = (W - 2 * M) / 2, top = 80, rowH = 31;
+    for (int i = 0; i < 7; ++i) {
+        int x = M + (i % 2) * colW, y = top + (i / 2) * rowH;
+        opText(FONT_LABEL, cells[i].name, x, y, C_DIM);
+        opText(FONT_QUOTE, String(cells[i].value) + cells[i].unit, x, y + 10,
+               cells[i].value <= cells[i].low ? C_WARN : C_WHITE);
+    }
+    const int py = top + 4 * rowH + 3;
+    opFill(M, py - 4, W - 2 * M, 1, C_WHITE, A_RULE);
+    const struct { const char* name; std::string value; } people[] = {
+        {"JANIS", snap.reputationSummaryJanis}, {"FRIDAY", snap.reputationSummaryFriday},
+        {"MASON", snap.reputationSummaryMason},
+    };
+    const int pw = (W - 2 * M) / 3;
+    for (int i = 0; i < 3; ++i) {
+        opText(FONT_LABEL, people[i].name, M + i * pw, py + 2, C_DIM);
+        opText(FONT_BODY, people[i].value.c_str(), M + i * pw, py + 13, C_WHITE);
+    }
+    hits.push_back({0, 40, W, H - 40, A_CLOSE_HOUSEHOLD, 0, false});   // tap anywhere to close
+}
+
 static void buildScreen() {
     ops.clear(); hits.clear(); pressedHit = -1;
-    addPlaceLabel();
-    // A 40-pixel touch target, separate from the scene's read target.
-    opText(FONT_LABEL, "MAP", W - M, 17, C_WHITE, TR_DATUM);
-    hits.push_back({W - 52, 0, 52, 40, A_MAP, 0, false});
+    addTopBar();
+    if (screen == S_HOUSEHOLD) { buildHousehold(); return; }
     const int textW = W - 2 * M;
 
     if (screen == S_SCENE) {
         scrim.top = scrim.ramp = 145; scrim.a1 = 0.0f; scrim.a2 = 0.85f;
-        auto title = wrap(FONT_TITLE, snap.headline.c_str(), textW);
+        String head = snap.mode == GameMode::TITLE ? String("Poudre Trail") : String(snap.headline.c_str());
+        auto title = wrap(FONT_TITLE, head, textW);
         if (title.size() > 2) title.resize(2);
         int ly = H - 20;
         opFill(M, ly, 20, 1, C_WHITE, 255);
@@ -409,28 +670,40 @@ static void buildScreen() {
         bool outcome = screen == S_OUTCOME;
         const uint8_t* bodyFont = outcome ? FONT_QUOTE : FONT_BODY;
         const int lh = outcome ? LH_QUOTE : LH_BODY;
-        auto lines = wrap(bodyFont, snap.body.c_str(), textW);
+        String body = snap.body.c_str();
+        std::vector<String> deltas;      // the engine adds "Food +10, Trade goods -1" on its own line
+        int nl = body.lastIndexOf('\n');
+        if (outcome && nl > 0 && (body.indexOf('+', nl) > 0 || body.indexOf('-', nl) > 0)) {
+            deltas = wrap(FONT_LABEL, upper(body.substring(nl + 1)), textW);
+            body = body.substring(0, nl);
+        }
+        auto lines = wrap(bodyFont, body, textW);
+        const int deltaH = deltas.size() * 15 + (deltas.empty() ? 0 : 4);
         const int actionTop = H - 10 - ROW_H;
         const int titleH = outcome ? 0 : LH_TITLE + 6;
-        const int maxLines = max(1, (actionTop - 8 - titleH - 44) / lh);
+        const int maxLines = max(1, (actionTop - 8 - titleH - deltaH - 44) / lh);
         int pages = max(1, ((int)lines.size() + maxLines - 1) / maxLines);
         if (page >= pages) page = 0;
         int first = page * maxLines, n = min(maxLines, (int)lines.size() - first);
-        int by = actionTop - 8 - n * lh;
+        int by = actionTop - 8 - deltaH - n * lh;
         for (int i = 0; i < n; ++i) opText(bodyFont, lines[first + i], M, by + i * lh, outcome ? C_WHITE : C_TEXT);
+        if (page + 1 >= pages)           // the changes show with the last page of the story
+            for (size_t i = 0; i < deltas.size(); ++i)
+                opText(FONT_LABEL, deltas[i], M, actionTop - 8 - deltaH + 4 + i * 15, C_DIM);
         int top = by;
         if (!outcome) {
             top = by - titleH;
-            opText(FONT_TITLE, ellipsize(FONT_TITLE, snap.headline.c_str(), textW), M, top, C_WHITE);
+            String head = snap.mode == GameMode::TITLE ? String("Poudre Trail") : String(snap.headline.c_str());
+            opText(FONT_TITLE, ellipsize(FONT_TITLE, head, textW), M, top, C_WHITE);
         }
         bool more = page + 1 < pages;
         if (outcome) {
             opFill(M, actionTop - 5, W - 2 * M, 1, C_WHITE, A_RULE);
             addPrimaryButton(more ? "MORE" : "CONTINUE", actionTop, more ? A_MORE : A_CONTINUE);
         } else {
-            addTextAction(more ? "MORE" : (snap.optionLabels.empty() ? "CONTINUE" : "DECIDE"), actionTop,
+            addTextAction(more ? "MORE" : (options().empty() ? "CONTINUE" : decideLabel()), actionTop,
                           more ? A_MORE : A_DECIDE);
-            hits.push_back({0, 0, W, top, A_SCENE, 0, false});     // tap the painting to go back
+            hits.push_back({0, 40, W, top - 40, A_SCENE, 0, false});     // tap the painting to go back
         }
         if (pages > 1) {
             String pg = String(page + 1) + " / " + pages;
@@ -441,29 +714,60 @@ static void buildScreen() {
         return;
     }
 
-    // S_CHOICE: a numbered list separated by hairlines.
-    const int n = min((int)snap.optionLabels.size(), 4);
-    const int rowsTop = H - 6 - n * ROW_H;
+    // S_CHOICE: a numbered list separated by hairlines, four at most per page.
+    auto all = options();
+    String noteText = choiceNote();
+    shownOpts.clear();
+    if (all.size() <= 4) shownOpts = all;
+    else {
+        const int per = 3, pages = ((int)all.size() + per - 1) / per;
+        if (optPage >= pages) optPage = 0;
+        for (int i = optPage * per; i < min((int)all.size(), optPage * per + per); ++i) shownOpts.push_back(all[i]);
+        shownOpts.push_back({"More choices (" + String(optPage + 1) + " of " + pages + ")", O_MORE});
+    }
+    const int n = shownOpts.size();
+    const int rowH = (noteText.length() && n == 4) ? 34 : ROW_H;
+    const int rowsTop = H - 6 - n * rowH;
     const int numW = 22;
     for (int i = 0; i < n; ++i) {
-        int ry = rowsTop + i * ROW_H;
+        int ry = rowsTop + i * rowH;
         opFill(M, ry, W - 2 * M, 1, C_WHITE, A_RULE);
-        opText(FONT_QUOTE, String(i + 1), M, ry + ROW_H / 2 + 1, C_DIM, ML_DATUM);
-        auto l = wrap(FONT_BODY, snap.optionLabels[i].c_str(), textW - numW);
+        String num = shownOpts[i].code == O_MORE ? String("+") : String(i + 1);
+        opText(FONT_QUOTE, num, M, ry + rowH / 2 + 1, C_DIM, ML_DATUM);
+        auto l = wrap(FONT_BODY, shownOpts[i].label, textW - numW);
         if (l.size() == 1) {
-            opText(FONT_BODY, l[0], M + numW, ry + ROW_H / 2, C_WHITE, ML_DATUM);
+            opText(FONT_BODY, l[0], M + numW, ry + rowH / 2, C_WHITE, ML_DATUM);
         } else {
             if (l.size() > 2) { l[1] = ellipsize(FONT_BODY, l[1] + " " + l[2], textW - numW); l.resize(2); }
-            opText(FONT_BODY, l[0], M + numW, ry + ROW_H / 2 - 8, C_WHITE, ML_DATUM);
-            opText(FONT_BODY, l[1], M + numW, ry + ROW_H / 2 + 8, C_WHITE, ML_DATUM);
+            opText(FONT_BODY, l[0], M + numW, ry + rowH / 2 - 8, C_WHITE, ML_DATUM);
+            opText(FONT_BODY, l[1], M + numW, ry + rowH / 2 + 8, C_WHITE, ML_DATUM);
         }
-        hits.push_back({0, ry + 1, W, ROW_H - 1, A_CHOOSE, i, true});
+        hits.push_back({0, ry + 1, W, rowH - 1, A_CHOOSE, i, true});
     }
-    opFill(M, rowsTop + n * ROW_H, W - 2 * M, 1, C_WHITE, A_RULE);
-    String q = snap.mode == GameMode::EVENT ? String("What do you do?") : String(snap.headline.c_str());
-    int top = rowsTop - 6 - LH_TITLE;
+    opFill(M, rowsTop + n * rowH, W - 2 * M, 1, C_WHITE, A_RULE);
+    int top = rowsTop - 6;
+    if (noteText.length()) {
+        auto nl = wrap(FONT_BODY, noteText, textW);
+        if (nl.size() > 2) { nl[1] = ellipsize(FONT_BODY, nl[1] + " " + nl[2], textW); nl.resize(2); }
+        if (n == 4 && nl.size() > 1) nl.resize(1), nl[0] = ellipsize(FONT_BODY, noteText, textW);
+        top -= (int)nl.size() * LH_BODY;
+        for (size_t i = 0; i < nl.size(); ++i) opText(FONT_BODY, nl[i], M, top + i * LH_BODY, C_DIM);
+        top -= 4;
+    }
+    String q;
+    switch (snap.mode) {
+    case GameMode::EVENT:  q = "What do you do?"; break;
+    case GameMode::TRAVEL: q = "What next?"; break;
+    case GameMode::TRADE:  q = "Trading Post"; break;
+    case GameMode::CAMP:   q = "Camp"; break;
+    case GameMode::TITLE:  q = "Poudre Trail"; break;
+    default:               q = snap.headline.c_str(); break;
+    }
+    top -= LH_TITLE;
     opText(FONT_TITLE, ellipsize(FONT_TITLE, q, textW), M, top, C_WHITE);
-    hits.push_back({0, 0, W, top, A_BACK_READ, 0, false});
+    if (snap.mode == GameMode::EVENT || snap.mode == GameMode::TRAVEL || snap.mode == GameMode::TITLE ||
+        snap.mode == GameMode::VICTORY || snap.mode == GameMode::GAME_OVER)
+        hits.push_back({0, 40, W, max(0, top - 40), A_BACK_READ, 0, false});
     setReadingScrim(top);
     textTop = top - 2;
 }
@@ -475,21 +779,39 @@ static int dirtyTop() {
 }
 
 static const char* screenName(Screen s) {
-    return s == S_SCENE ? "scene" : s == S_READ ? "read" : s == S_CHOICE ? "choice" : "outcome";
+    static const char* n[] = {"scene", "read", "choice", "outcome", "household"};
+    return n[s];
+}
+static const char* modeName(GameMode m) {
+    static const char* n[] = {"title", "travel", "event", "result", "trade", "camp", "victory", "game-over"};
+    return n[(int)m];
 }
 
 static void show(Screen s) {
     uint32_t t0 = millis();
     int oldTop = dirtyTop();
     screen = s;
+    bool newScene = openScene(screen == S_HOUSEHOLD ? sceneSlug : sceneFor(snap));
     buildScreen();
     int top = min(oldTop, dirtyTop());
-    String label = String(snap.locationName.c_str()) + snap.dateLabel.c_str();
-    if (label != lastLabel) { top = 0; lastLabel = label; }
-    else renderRows(0, TOP_SCRIM_H);       // label rows are cheap and never overlap loops
+    String key = String(snap.locationName.c_str()) + snap.dateLabel.c_str() + (int)snap.mode + (int)(screen == S_HOUSEHOLD);
+    if (newScene || key != lastTopKey) { top = 0; lastTopKey = key; }
+    else renderRows(0, TOP_SCRIM_H);       // label rows are cheap
     uint32_t ms = renderRows(top, H);
-    Serial.printf("[PROTO] %s page %d: rows %d-%d in %u ms (total %u ms)\n", screenName(s), page, top, H,
-                  (unsigned)ms, (unsigned)(millis() - t0));
+    Serial.printf("[V2] %s/%s %s page %d: rows %d-%d in %u ms (total %u ms)\n", modeName(snap.mode),
+                  screenName(s), sceneSlug.c_str(), page, top, H, (unsigned)ms, (unsigned)(millis() - t0));
+}
+
+// Show the first screen for whatever the engine is doing now. `arrived` is true
+// after travel, a new game or a load, when a stop should open on its painting.
+static void enterMode(bool arrived) {
+    switch (snap.mode) {
+    case GameMode::RESULT: show(S_OUTCOME); break;
+    case GameMode::TRADE:
+    case GameMode::CAMP:   show(S_CHOICE); break;
+    case GameMode::TRAVEL: show(arrived ? S_SCENE : S_CHOICE); break;
+    default:               show(S_SCENE); break;
+    }
 }
 
 static void setPressed(int idx) {
@@ -519,92 +841,424 @@ static void setPressed(int idx) {
     apply(idx, true);
 }
 
-static void refreshSnapshot() {
-    snap = G->snapshot();
-    page = 0;
+// --- Journey map -------------------------------------------------------------
+// Stop positions on the 1280x960 master, from the location percentages and the
+// accepted map's placement rectangle (20,45)-(300,220) on the 320x240 screen.
+static float masterX(int pct) { return 4.0f * (20.0f + constrain(pct, 0, 100) * 2.8f); }
+static float masterY(int pct) { return 4.0f * (45.0f + constrain(pct, 0, 100) * 1.75f); }
+
+static bool mapVisible = false;
+static int mz = 1, mox = 0, moy = 0;      // zoom (1, 2, 4) and window origin in that level's pixels
+static int msel = -1;                     // selected stop, -1 for none
+static constexpr int HEADER_H = 22, SHEET_H = 96;
+static int sheetY = H - SHEET_H;          // the travel sheet sits at the bottom, or the top when
+                                          // the selected stop is in the lower half
+
+struct MapStop { int x, y; bool onScreen; int lx, ly, lw, lh; bool label; };
+static std::vector<MapStop> mstops;
+static std::vector<Hit> mhits;
+
+static const uint8_t* mapFont() { return mz == 1 ? FONT_BODY : mz == 2 ? FONT_QUOTE : FONT_TITLE; }
+static int dotR()  { return mz == 1 ? 3 : mz == 2 ? 4 : 6; }
+static int lineT() { return mz == 1 ? 2 : mz == 2 ? 3 : 4; }
+static int pinR()  { return mz == 1 ? 5 : mz == 2 ? 6 : 8; }
+
+static void clampMap() {
+    mox = constrain(mox, 0, W * mz - W);
+    moy = constrain(moy, 0, H * mz - H);
 }
 
-// Guide coordinates are derived from the location percentages using the
-// accepted map's 280 x 175 placement rectangle on the 320 x 240 canvas.
-static int mapX(int pct) { return 20 + constrain(pct, 0, 100) * 280 / 100; }
-static int mapY(int pct) { return 45 + constrain(pct, 0, 100) * 175 / 100; }
-static bool mapVisible = false;
+struct Rect { int x, y, w, h; };
+static int overlap(const Rect& a, const Rect& b) {
+    int w = min(a.x + a.w, b.x + b.w) - max(a.x, b.x), h = min(a.y + a.h, b.y + b.h) - max(a.y, b.y);
+    return (w > 0 && h > 0) ? w * h : 0;
+}
 
-static void drawJourneyMap() {
-    mapVisible = true;
-    File map = SD.open("/v2/scenes/20-trail-map.raw");
-    if (!map || map.size() != (uint32_t)W * H * 2) {
-        if (map) map.close();
-        T->fillScreen(C_BLACK);
-        T->setTextFont(1); T->setTextSize(1);
-        T->setTextColor(C_WHITE, C_BLACK);
-        T->drawString("Map unavailable on SD card", 18, 105, 1);
-        T->drawString("Tap anywhere to return", 18, 125, 1);
-        Serial.println("[PROTO] map asset missing or invalid");
+// Where the travel sheet would take you if you set out toward stop `target`.
+struct Leg { bool ok; int next; int miles; String why; };
+static Leg legToward(int target) {
+    const auto& r = G->route();
+    int cur = (int)G->routeIndex();
+    if (target == cur) return {false, cur, 0, "YOU ARE HERE"};
+    if (snap.mode == GameMode::TITLE) return {false, cur, 0, "BEGIN A JOURNEY FIRST"};
+    if (snap.mode == GameMode::VICTORY || snap.mode == GameMode::GAME_OVER) return {false, cur, 0, "THE JOURNEY HAS ENDED"};
+    if (snap.mode != GameMode::TRAVEL) return {false, cur, 0, "FINISH WHAT IS IN FRONT OF YOU FIRST"};
+    int next = cur + (target > cur ? 1 : -1);
+    return {true, next, abs(r[next].milesFromStart - r[cur].milesFromStart), ""};
+}
+
+static void layoutMap() {
+    const auto& route = G->route();
+    mstops.clear();
+    const int r = dotR(), pr = pinR();
+    std::vector<Rect> obstacles;
+    obstacles.push_back({0, 0, W, HEADER_H + 2});
+    if (msel >= 0 && msel < (int)route.size()) {
+        int selY = (int)lroundf(masterY(route[msel].mapY) * mz / 4.0f) - moy;
+        sheetY = selY > H / 2 ? HEADER_H : H - SHEET_H;
+        obstacles.push_back({0, sheetY, W, SHEET_H});
+    } else obstacles.push_back({W - 88, H - 46, 88, 46});         // zoom buttons
+    for (size_t i = 0; i < route.size(); ++i) {
+        MapStop s;
+        s.x = (int)lroundf(masterX(route[i].mapX) * mz / 4.0f) - mox;
+        s.y = (int)lroundf(masterY(route[i].mapY) * mz / 4.0f) - moy;
+        s.onScreen = s.x > -40 && s.x < W + 40 && s.y > -40 && s.y < H + 40;
+        s.label = false;
+        mstops.push_back(s);
+        obstacles.push_back({s.x - r - 2, s.y - r - 2, 2 * r + 4, 2 * r + 4});
+        if (i == G->routeIndex()) obstacles.push_back({s.x - pr - 2, s.y - r - 3 * pr - 4, 2 * pr + 4, 3 * pr + 4});
+    }
+    strip->loadFont(mapFont());
+    const int lh = lineHeight(mapFont());
+    std::vector<Rect> placed;
+    for (size_t i = 0; i < route.size(); ++i) {
+        MapStop& s = mstops[i];
+        if (s.x < 0 || s.x >= W || s.y < HEADER_H || s.y >= H) continue;   // label only stops in view
+        int tw = strip->textWidth(route[i].name.c_str());
+        int g = r + 5;
+        const Rect cand[] = {
+            {s.x + g, s.y - lh / 2, tw, lh}, {s.x - g - tw, s.y - lh / 2, tw, lh},
+            {s.x - tw / 2, s.y + g, tw, lh}, {s.x - tw / 2, s.y - g - lh, tw, lh},
+            {s.x + g - 2, s.y + 2, tw, lh}, {s.x - g - tw + 2, s.y + 2, tw, lh},
+            {s.x + g - 2, s.y - lh - 2, tw, lh}, {s.x - g - tw + 2, s.y - lh - 2, tw, lh},
+        };
+        long best = LONG_MAX; int bi = 0;
+        for (int c = 0; c < 8; ++c) {
+            const Rect& k = cand[c];
+            long score = c;
+            if (k.x < 2 || k.y < HEADER_H + 2 || k.x + k.w > W - 2 || k.y + k.h > H - 2) score += 1000000;
+            for (const Rect& o : obstacles) score += 10L * overlap(k, o);
+            for (const Rect& o : placed) score += 20L * overlap(k, o);
+            if (score < best) { best = score; bi = c; }
+        }
+        s.lx = cand[bi].x; s.ly = cand[bi].y; s.lw = tw; s.lh = lh;
+        s.label = best < 1000000;
+        if (s.label) placed.push_back(cand[bi]);
+    }
+    strip->unloadFont();
+}
+
+static void buildMapHits() {
+    mhits.clear();
+    mhits.push_back({W - 76, 0, 76, 40, M_CLOSE, 0, false});
+    if (msel >= 0) {
+        Leg leg = legToward(msel);
+        const int by = sheetY + SHEET_H - 44;
+        if (leg.ok) mhits.push_back({W - M - 130, by, 130 + M, 44, M_TRAVEL, msel, false});
+        mhits.push_back({0, by, 150, 44, M_CANCEL, 0, false});
+        mhits.push_back({0, sheetY, W, SHEET_H, A_NONE, 0, false});     // the sheet swallows taps
+    } else {
+        mhits.push_back({W - 88, H - 46, 44, 46, M_ZOOM_OUT, 0, false});
+        mhits.push_back({W - 44, H - 46, 44, 46, M_ZOOM_IN, 0, false});
+    }
+    for (size_t i = 0; i < mstops.size(); ++i) {
+        const MapStop& s = mstops[i];
+        if (!s.onScreen) continue;
+        mhits.push_back({s.x - 18, s.y - 18, 36, 36, M_STOP, (int)i, false});
+        if (s.label) mhits.push_back({s.lx - 4, s.ly - 4, s.lw + 8, s.lh + 8, M_STOP, (int)i, false});
+    }
+}
+
+static void thickLine(int x0, int y0, int x1, int y1, int t, uint16_t c) {
+    bool steep = abs(y1 - y0) > abs(x1 - x0);
+    for (int k = 0; k < t; ++k) {
+        int o = k - t / 2;
+        if (steep) strip->drawLine(x0 + o, y0, x1 + o, y1, c);
+        else       strip->drawLine(x0, y0 + o, x1, y1 + o, c);
+    }
+}
+
+static void haloText(const char* s, int x, int y, uint16_t fg, uint16_t halo) {
+    strip->setTextColor(halo);
+    for (int dy = -1; dy <= 1; ++dy)
+        for (int dx = -1; dx <= 1; ++dx)
+            if (dx || dy) strip->drawString(s, x + dx, y + dy);
+    strip->setTextColor(fg);
+    strip->drawString(s, x, y);
+}
+
+static void drawMapOverlayInto(int sy, int rows) {
+    const auto& route = G->route();
+    const int r = dotR(), t = lineT(), pr = pinR();
+    const int cur = (int)G->routeIndex();
+    for (size_t i = 1; i < mstops.size(); ++i)
+        thickLine(mstops[i - 1].x, mstops[i - 1].y - sy, mstops[i].x, mstops[i].y - sy, t, C_INK);
+    for (size_t i = 0; i < mstops.size(); ++i) {
+        const MapStop& s = mstops[i];
+        strip->fillCircle(s.x, s.y - sy, r + 1, C_PAPER);
+        strip->fillCircle(s.x, s.y - sy, r, C_INK);
+        if ((int)i == msel) { strip->drawCircle(s.x, s.y - sy, r + 5, C_INK); strip->drawCircle(s.x, s.y - sy, r + 6, C_INK); }
+    }
+    // The household's marker: a pin standing on the current stop.
+    if (cur < (int)mstops.size()) {
+        const MapStop& s = mstops[cur];
+        int cy = s.y - sy - r - 2 * pr;
+        strip->fillTriangle(s.x - pr + 1, cy + 2, s.x + pr - 1, cy + 2, s.x, s.y - sy - r + 1, C_PAPER);
+        strip->fillCircle(s.x, cy, pr + 1, C_PAPER);
+        strip->fillTriangle(s.x - pr + 2, cy + 2, s.x + pr - 2, cy + 2, s.x, s.y - sy - r, C_PIN);
+        strip->fillCircle(s.x, cy, pr, C_PIN);
+        strip->fillCircle(s.x, cy, max(2, pr / 3), C_PAPER);
+    }
+    strip->loadFont(mapFont());
+    strip->setCallback(stripColorAt);
+    strip->setTextDatum(TL_DATUM);
+    for (size_t i = 0; i < mstops.size(); ++i) {
+        const MapStop& s = mstops[i];
+        if (!s.label || s.ly + s.lh + 2 <= sy || s.ly - 2 >= sy + rows) continue;
+        haloText(route[i].name.c_str(), s.lx, s.ly - sy, C_INK, C_PAPER);
+    }
+    strip->unloadFont();
+
+    // Header bar.
+    if (sy < HEADER_H) {
+        stripBlend(0, 0, W, HEADER_H, sy, rows, C_BLACK, 255);
+        strip->loadFont(FONT_LABEL);
+        strip->setCallback(stripColorAt);
+        strip->setTextColor(C_WHITE);
+        strip->setTextDatum(ML_DATUM);
+        strip->drawString("JOURNEY MAP", M - 10, HEADER_H / 2 - sy);
+        const Location* l = currentStop();
+        String sub = "DAY " + String(snap.day) + "  \xC2\xB7  " + String(l ? l->milesFromStart : 0) + " OF " +
+                     String(totalMiles()) + " MI";
+        strip->setTextColor(C_DIM);
+        strip->drawString(sub, 112, HEADER_H / 2 - sy);
+        strip->setTextColor(C_WHITE);
+        strip->setTextDatum(MR_DATUM);
+        strip->drawString("CLOSE", W - M + 8, HEADER_H / 2 - sy);
+        strip->unloadFont();
+    }
+
+    if (msel < 0) {
+        // Zoom buttons, bottom right; a hint, bottom left.
+        if (sy + rows > H - 46) {
+            for (int b = 0; b < 2; ++b) {
+                int bx = W - 84 + b * 42, by = H - 42;
+                bool enabled = b == 0 ? mz > 1 : mz < 4;
+                stripBlend(bx, by, 36, 36, sy, rows, C_BLACK, 190);
+                uint16_t c = enabled ? C_WHITE : 0x6B4D;
+                strip->fillRect(bx + 11, by + 17 - sy, 14, 2, c);
+                if (b == 1) strip->fillRect(bx + 17, by + 11 - sy, 2, 14, c);
+            }
+            strip->loadFont(FONT_LABEL);
+            strip->setCallback(stripColorAt);
+            const char* hint = snap.mode == GameMode::TRAVEL ? "TAP A PLACE TO TRAVEL" : "TAP A PLACE";
+            int tw = strip->textWidth(hint);
+            stripBlend(8, H - 34, tw + 16, 22, sy, rows, C_BLACK, 170);
+            strip->setTextColor(C_WHITE);
+            strip->setTextDatum(ML_DATUM);
+            strip->drawString(hint, 16, H - 23 - sy);
+            strip->unloadFont();
+        }
         return;
     }
-    uint16_t* pixels = (uint16_t*)strip->getPointer();
-    for (int y = 0; y < H; y += STRIP) {
-        const int rows = min(STRIP, H - y);
-        if (map.read((uint8_t*)pixels, rows * W * 2) != rows * W * 2) {
-            map.close(); T->fillScreen(C_BLACK);
-            T->setTextColor(C_WHITE, C_BLACK);
-            T->drawString("Map read failed - tap to return", 18, 110, 1);
-            Serial.println("[PROTO] map read failed");
-            return;
-        }
-        T->setSwapBytes(true);
-        T->pushImage(0, y, W, rows, pixels);
+
+    // The sheet for the selected stop.
+    if (sy + rows <= sheetY || sy >= sheetY + SHEET_H) return;
+    const int sb = sheetY + SHEET_H;      // sheet bottom
+    stripBlend(0, sheetY, W, SHEET_H, sy, rows, C_BLACK, 225);
+    stripBlend(M, sb - 45, W - 2 * M, 1, sy, rows, C_WHITE, A_RULE);
+    Leg leg = legToward(msel);
+    const Location& dest = route[msel];
+    String status;
+    if (!leg.ok) status = leg.why;
+    else if (leg.next == msel)
+        status = String(leg.miles) + " MILES  \xC2\xB7  ABOUT " + travelDays(leg.miles) + (travelDays(leg.miles) == 1 ? " DAY" : " DAYS");
+    else
+        status = "FIRST TO " + upper(route[leg.next].name) + ", " + leg.miles + " MI  \xC2\xB7  " +
+                 travelDays(leg.miles) + (travelDays(leg.miles) == 1 ? " DAY" : " DAYS");
+    strip->loadFont(FONT_QUOTE);
+    strip->setCallback(stripColorAt);
+    strip->setTextColor(C_WHITE);
+    strip->setTextDatum(TL_DATUM);
+    strip->drawString(dest.name.c_str(), M, sheetY + 8 - sy);
+    strip->unloadFont();
+    strip->loadFont(FONT_LABEL);
+    strip->setCallback(stripColorAt);
+    strip->setTextColor(leg.ok ? C_DIM : C_TEXT);
+    strip->setTextDatum(TL_DATUM);
+    strip->drawString(status, M, sheetY + 33 - sy);
+    strip->setTextDatum(ML_DATUM);
+    strip->setTextColor(C_WHITE);
+    strip->drawString(leg.ok ? "CANCEL" : "BACK", M, sb - 22 - sy);
+    if (leg.ok) {
+        const char* label = leg.next == msel ? "TRAVEL HERE" : "HEAD THIS WAY";
+        int bw = strip->textWidth(label) + 36, bx = W - M - bw;
+        stripBlend(bx, sb - 40, bw, 34, sy, rows, C_WHITE, 255);
+        strip->setTextColor(C_BLACK);
+        strip->setTextDatum(MC_DATUM);
+        strip->drawString(label, bx + bw / 2 + 1, sb - 23 - sy);
     }
-    map.close();
-    const uint16_t red = 0xB800;
-    const auto& route = G->route();
-    for (size_t i = 1; i < route.size(); ++i)
-        T->drawLine(mapX(route[i-1].mapX), mapY(route[i-1].mapY),
-                    mapX(route[i].mapX), mapY(route[i].mapY), red);
-    T->setTextFont(1); T->setTextSize(1); T->setTextColor(red);
-    for (size_t i = 0; i < route.size(); ++i) {
-        int x = mapX(route[i].mapX), y = mapY(route[i].mapY);
-        T->fillCircle(x, y, 3, red);
-        if (i == G->routeIndex()) T->drawCircle(x, y, 6, red);
-        int tx = i == route.size() - 1 ? x - T->textWidth(route[i].name.c_str()) : x + 5;
-        T->drawString(route[i].name.c_str(), constrain(tx, 2, W - T->textWidth(route[i].name.c_str()) - 2), y + 4, 1);
-        Serial.printf("[PROTO] map stop %s %d,%d\n", route[i].name.c_str(), x, y);
-    }
-    T->fillRect(0, 0, W, 18, C_BLACK);
-    T->setTextColor(C_WHITE, C_BLACK);
-    T->drawString("JOURNEY MAP", 6, 5, 1);
-    T->drawString("TAP TO CLOSE", W - 78, 5, 1);
+    strip->unloadFont();
 }
 
-static void perform(const Hit& h) {
-    switch (h.act) {
-    case A_MAP:       drawJourneyMap(); break;
-    case A_READ:      show(S_READ); break;
-    case A_SCENE:     show(S_SCENE); break;
-    case A_BACK_READ: show(S_READ); break;
-    case A_MORE:      ++page; show(screen); break;
-    case A_DECIDE:
-        if (snap.optionLabels.empty()) show(S_SCENE);
-        else if (snap.optionLabels.size() == 1) { G->chooseOption(0); refreshSnapshot(); show(snap.mode == GameMode::RESULT ? S_OUTCOME : S_SCENE); }
-        else show(S_CHOICE);
-        break;
-    case A_CHOOSE:
-        Serial.printf("[PROTO] choose %d: %s\n", h.idx, snap.optionLabels[h.idx].c_str());
-        G->chooseOption(h.idx);
+static void renderMap() {
+    uint32_t t0 = millis();
+    clampMap();
+    layoutMap();
+    buildMapHits();
+    const char* path = mz == 1 ? "/v2/scenes/20-trail-map.raw" : mz == 2 ? "/v2/map/z2.raw" : "/v2/map/z4.raw";
+    const int mw = W * mz;
+    File f = SD.open(path);
+    if (!f || f.size() != (uint32_t)mw * H * mz * 2) {
+        if (f) f.close();
+        Serial.printf("[V2] map level missing: %s\n", path);
+        if (mz > 1) { mz = 1; mox = moy = 0; renderMap(); return; }
+        T->fillScreen(C_BLACK);
+        T->setTextFont(1); T->setTextColor(C_WHITE, C_BLACK);
+        T->drawString("Map missing on SD card - tap to return", 18, 110, 1);
+        mhits.clear();
+        mhits.push_back({0, 0, W, H, M_CLOSE, 0, false});
+        return;
+    }
+    uint16_t* img = (uint16_t*)strip->getPointer();
+    for (int sy = 0; sy < H; sy += STRIP) {
+        const int rows = min(STRIP, H - sy);
+        bool ok = true;
+        if (mz == 1) ok = f.seek((uint32_t)sy * W * 2) && f.read((uint8_t*)img, rows * W * 2) == rows * W * 2;
+        else
+            for (int r = 0; r < rows && ok; ++r)
+                ok = f.seek(((uint32_t)(moy + sy + r) * mw + mox) * 2) &&
+                     f.read((uint8_t*)&img[r * W], W * 2) == W * 2;
+        if (!ok) memset(img, 0x10, rows * W * 2);
+        for (int i = 0; i < rows * W; ++i) img[i] = __builtin_bswap16(img[i]);   // sprite order
+        drawMapOverlayInto(sy, rows);
+        if (shotOn) Serial.write((const uint8_t*)img, rows * W * 2);
+        T->setSwapBytes(false);
+        T->pushImage(0, sy, W, rows, img);
+        T->setSwapBytes(true);
+    }
+    f.close();
+    Serial.printf("[V2] map x%d at %d,%d, selected %d, drawn in %u ms\n", mz, mox, moy, msel,
+                  (unsigned)(millis() - t0));
+}
+
+static void openMap() {
+    mapVisible = true;
+    msel = -1;
+    renderMap();
+}
+
+static void closeMap() {
+    mapVisible = false;
+    msel = -1;
+    lastTopKey = "";
+    show(screen);
+}
+
+static void zoomMap(int dir) {
+    int nz = dir > 0 ? min(4, mz * 2) : max(1, mz / 2);
+    if (nz == mz) return;
+    float cx, cy;                       // keep this master point at the centre of the screen
+    if (mz == 1 && nz > 1 && G->routeIndex() < G->route().size()) {
+        const Location& l = G->route()[G->routeIndex()];
+        cx = masterX(l.mapX); cy = masterY(l.mapY);          // first zoom: on the household
+    } else {
+        cx = (mox + W / 2) * 4.0f / mz; cy = (moy + H / 2) * 4.0f / mz;
+    }
+    mz = nz;
+    mox = (int)(cx * mz / 4.0f) - W / 2;
+    moy = (int)(cy * mz / 4.0f) - H / 2;
+    renderMap();
+}
+
+static int mapHitAt(int x, int y) {
+    for (size_t i = 0; i < mhits.size(); ++i) {
+        const Hit& h = mhits[i];
+        if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) return (int)i;
+    }
+    return -1;
+}
+
+static void mapTap(int x, int y) {
+    int i = mapHitAt(x, y);
+    Action a = i >= 0 ? mhits[i].act : A_NONE;
+    Serial.printf("[V2] map tap %d,%d -> %s\n", x, y, actionName(a));
+    switch (a) {
+    case M_CLOSE:    closeMap(); break;
+    case M_ZOOM_IN:  zoomMap(+1); break;
+    case M_ZOOM_OUT: zoomMap(-1); break;
+    case M_STOP:     msel = mhits[i].idx; renderMap(); break;
+    case M_CANCEL:   msel = -1; renderMap(); break;
+    case M_TRAVEL: {
+        Leg leg = legToward(mhits[i].idx);
+        if (!leg.ok) break;
+        Serial.printf("[V2] travel toward %s via %s\n", G->route()[mhits[i].idx].name.c_str(),
+                      G->route()[leg.next].name.c_str());
+        G->travelTo(G->route()[leg.next].id);
+        mapVisible = false; msel = -1;
         refreshSnapshot();
-        show(snap.mode == GameMode::RESULT ? S_OUTCOME : S_SCENE);
+        lastTopKey = "";
+        enterMode(true);
         break;
-    case A_CONTINUE:
-        G->chooseOption(0);
-        refreshSnapshot();
-        show(snap.mode == GameMode::RESULT ? S_OUTCOME : S_SCENE);
+    }
+    case A_NONE:
+        if (msel >= 0 && (i < 0)) { msel = -1; renderMap(); }
         break;
     default: break;
     }
 }
 
-// --- Touch -----------------------------------------------------------------
+// --- Actions -----------------------------------------------------------------
+static void choose(int code) {
+    switch (code) {
+    case O_START:
+        G->seed(esp_random());
+        G->startGame();
+        refreshSnapshot();
+        enterMode(true);
+        break;
+    case O_LOAD:
+        if (loadGame()) { refreshSnapshot(); note = "Journey loaded."; enterMode(true); }
+        else { note = "There is no saved journey on the SD card."; show(S_CHOICE); }
+        break;
+    case O_TRAVEL:
+        G->travel();
+        refreshSnapshot();
+        enterMode(true);
+        break;
+    case O_TRADE:  G->openTrade(); refreshSnapshot(); enterMode(false); break;
+    case O_CAMP:   G->openCamp();  refreshSnapshot(); enterMode(false); break;
+    case O_SAVE:
+        note = saveGame() ? "Journey saved to the SD card." : "Could not save to the SD card.";
+        show(S_CHOICE);
+        break;
+    case O_MORE: ++optPage; show(S_CHOICE); break;
+    default:          // an event choice, a trade, a camp action, or Continue
+        G->chooseOption(code);
+        refreshSnapshot();
+        enterMode(false);
+        break;
+    }
+}
+
+static void perform(const Hit& h) {
+    switch (h.act) {
+    case A_MAP:       openMap(); break;
+    case A_HOUSEHOLD: beforeHousehold = screen; show(S_HOUSEHOLD); break;
+    case A_CLOSE_HOUSEHOLD: show(beforeHousehold); break;
+    case A_READ:      show(S_READ); break;
+    case A_SCENE:     show(S_SCENE); break;
+    case A_BACK_READ: show(S_READ); break;
+    case A_MORE:      ++page; show(screen); break;
+    case A_DECIDE: {
+        auto o = options();
+        if (o.empty()) show(S_SCENE);
+        else if (snap.mode == GameMode::RESULT) choose(0);
+        else show(S_CHOICE);
+        break;
+    }
+    case A_CHOOSE:
+        if (h.idx < (int)shownOpts.size()) {
+            Serial.printf("[V2] choose %d: %s\n", h.idx, shownOpts[h.idx].label.c_str());
+            choose(shownOpts[h.idx].code);
+        }
+        break;
+    case A_CONTINUE: choose(0); break;
+    default: break;
+    }
+}
+
+// --- Touch -------------------------------------------------------------------
 static bool touchXY(int& x, int& y) {
     int rx, ry;
     if (!cyd::touchRead(rx, ry)) return false;
@@ -625,66 +1279,124 @@ static int hitAt(int x, int y) {
     return -1;
 }
 
+static int downHit = -1;
+static int downX = 0, downY = 0, lastX = 0, lastY = 0;
+
+static void onPress(int x, int y) {
+    downX = lastX = x; downY = lastY = y;
+    if (mapVisible) { downHit = -1; Serial.printf("[V2] touch %d,%d on map\n", x, y); return; }
+    downHit = hitAt(x, y);
+    Serial.printf("[V2] touch %d,%d -> %s\n", x, y, downHit >= 0 ? actionName(hits[downHit].act) : "none");
+    if (downHit >= 0 && hits[downHit].pressable) setPressed(downHit);
+}
+
+static void onMove(int x, int y) { lastX = x; lastY = y; }
+
+static void onRelease() {
+    if (mapVisible) {
+        int dx = lastX - downX, dy = lastY - downY;
+        if (mz > 1 && dx * dx + dy * dy > 12 * 12) {     // a drag pans the map
+            mox -= dx; moy -= dy;
+            renderMap();
+        } else {
+            mapTap(downX, downY);
+        }
+        return;
+    }
+    if (downHit >= 0) { Hit h = hits[downHit]; downHit = -1; perform(h); }
+}
+
+// --- Serial commands ---------------------------------------------------------
+static String cmdBuf;
+
+static void printState() {
+    Serial.printf("[V2] state: mode=%s screen=%s scene=%s map=%d x%d %d,%d stop=%s day=%d\n", modeName(snap.mode),
+                  screenName(screen), sceneSlug.c_str(), mapVisible, mz, mox, moy, snap.locationName.c_str(), snap.day);
+    Serial.printf("[V2] headline: %s\n", snap.headline.c_str());
+    const auto& hs = mapVisible ? mhits : hits;
+    for (const Hit& h : hs)
+        Serial.printf("[V2]   hit %s idx %d at %d,%d %dx%d\n", actionName(h.act), h.idx, h.x, h.y, h.w, h.h);
+    if (!mapVisible && screen == S_CHOICE)
+        for (size_t i = 0; i < shownOpts.size(); ++i) Serial.printf("[V2]   option %u: %s\n", (unsigned)i, shownOpts[i].label.c_str());
+}
+
+static void handleCommand(String c) {
+    c.trim();
+    int a, b, d, e;
+    if (c.startsWith("t ") && sscanf(c.c_str() + 2, "%d %d", &a, &b) == 2) { onPress(a, b); onRelease(); }
+    else if (c.startsWith("d ") && sscanf(c.c_str() + 2, "%d %d %d %d", &a, &b, &d, &e) == 4) {
+        onPress(a, b); onMove(d, e); onRelease();
+    } else if (c == "shot") {
+        Serial.printf("SHOT %u\n", (unsigned)(W * H * 2));
+        shotOn = true;
+        if (mapVisible) renderMap(); else { lastTopKey = ""; renderRows(0, H); }
+        shotOn = false;
+        Serial.println("\nEND");
+    } else if (c == "state") printState();
+}
+
 // --- Main loop ---------------------------------------------------------------
 void run(TFT_eSPI& tft, GameEngine& game) {
     T = &tft; G = &game;
-    Serial.println("[PROTO] v2 prototype: Laporte (cinematic style)");
+    Serial.println("[V2] Poudre Trail v2");
 
     SD.end();
     uint32_t sdHz = 20000000;
     if (!cyd::sdBegin(sdHz)) { sdHz = 4000000; cyd::sdBegin(sdHz); }
-    Serial.printf("[PROTO] SD at %u MHz\n", (unsigned)(sdHz / 1000000));
+    Serial.printf("[V2] SD at %u MHz\n", (unsigned)(sdHz / 1000000));
 
-    for (Patch* p : patches) p->px = (uint16_t*)malloc(p->w * p->h * 2);
+    for (Patch* p : patches) {
+        p->px = (uint16_t*)malloc(p->w * p->h * 2);
+        p->fin = (uint16_t*)malloc(p->w * p->h * 2);
+    }
     strip = new TFT_eSprite(&tft);
     strip->setColorDepth(16);
     bool stripOk = strip->createSprite(W, STRIP) != nullptr;
-    bgFile = SD.open("/v2/scenes/02-laporte.raw");
     bool spriteOk = loadSprite("/v2/bird.spr", birdSpr);
-    if (!bgFile || !spriteOk || !stripOk) {
+    bool coverOk = SD.exists("/v2/scenes/01-cover.raw");
+    if (!coverOk || !spriteOk || !stripOk) {
         tft.fillScreen(TFT_BLACK);
         tft.setTextColor(TFT_WHITE, TFT_BLACK);
         tft.drawString("Copy data/v2/ to /v2/ on the SD card", 10, 110, 2);
-        Serial.printf("[PROTO] missing: bg=%d bird=%d strip=%d\n", (bool)bgFile, spriteOk, stripOk);
+        Serial.printf("[V2] missing: cover=%d bird=%d strip=%d\n", coverOk, spriteOk, stripOk);
         for (;;) delay(1000);
     }
     tft.setSwapBytes(true);
 
-    game.startGame();
-    refreshSnapshot();
-    initBirds();
+    refreshSnapshot();               // the engine starts on the title
     show(S_SCENE);
-    Serial.printf("[PROTO] heap free=%u maxBlock=%u\n", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+    Serial.printf("[V2] heap free=%u maxBlock=%u\n", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
 
     uint32_t frame = 0, statT = millis(), busyUs = 0, frames = 0;
-    bool wasDown = false; int downHit = -1, upCount = 0;
+    bool wasDown = false; int upCount = 0;
     for (;;) {
         uint32_t f0 = micros();
-        if (!mapVisible) {
+        if (loopsOn && !mapVisible && screen != S_HOUSEHOLD) {
             drawBirds(frame);
             drawSmoke(frame);
             drawWindow(frame);
         }
         busyUs += micros() - f0; ++frames;
 
+        while (Serial.available()) {
+            char ch = Serial.read();
+            if (ch == '\n' || ch == '\r') { if (cmdBuf.length()) handleCommand(cmdBuf); cmdBuf = ""; }
+            else if (cmdBuf.length() < 64) cmdBuf += ch;
+        }
+
         int tx, ty;
         bool down = touchXY(tx, ty);
         if (down) {
             upCount = 0;
-            if (!wasDown) {
-                wasDown = true;
-                downHit = mapVisible ? -1 : hitAt(tx, ty);
-                Serial.printf("[PROTO] touch %d,%d -> hit %d\n", tx, ty, downHit);
-                if (downHit >= 0 && hits[downHit].pressable) setPressed(downHit);
-            }
+            if (!wasDown) { wasDown = true; onPress(tx, ty); }
+            else onMove(tx, ty);
         } else if (wasDown && ++upCount >= 2) {     // released
             wasDown = false;
-            if (mapVisible) { mapVisible = false; lastLabel = ""; show(screen); }
-            else if (downHit >= 0) { Hit h = hits[downHit]; downHit = -1; perform(h); }
+            onRelease();
         }
 
-        if (millis() - statT >= 5000) {
-            Serial.printf("[PROTO] loops: avg %u us/frame over %u frames, heap=%u\n",
+        if (millis() - statT >= 30000) {
+            Serial.printf("[V2] loops: avg %u us/frame over %u frames, heap=%u\n",
                           (unsigned)(busyUs / max(1u, frames)), (unsigned)frames, (unsigned)ESP.getFreeHeap());
             statT = millis(); busyUs = 0; frames = 0;
         }
