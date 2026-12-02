@@ -20,6 +20,7 @@ build/
 .env
 *.local
 test/test_engine
+test/test_prologue
 
 # art generator scratch
 tools/_contact.png

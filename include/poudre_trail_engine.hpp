@@ -100,6 +100,43 @@ struct Snapshot {
     std::string reputationSummaryMason;
 };
 
+// A chapter is one journey. Its world (stops, events, trades) comes from the CSVs;
+// its calendar, names, rules and endings come from chapter.txt (key = value lines,
+// see loadChapter). The defaults are the 1864 journey, so a world without a
+// chapter.txt plays exactly as before.
+struct ChapterEnding { std::string when, title, body; };   // when: a flag expression
+
+struct Chapter {
+    std::string id = "1864";
+    std::string title = "Poudre Trail";
+    std::string intro = "Cache la Poudre valley, May 1864. The river is rising, the army is coming, and every map is a promise to someone. Who draws it when the water falls?";
+    int startYear = 1864, startMonth = 5, startDay = 12;
+    Resources start;
+    std::string nameFood = "Food", nameAmmo = "Ammo", nameMedicine = "Medicine", nameTrade = "Trade goods",
+                nameHorses = "Horses", nameMorale = "Morale", nameHealth = "Health";
+    std::string repA = "Janis", repB = "Friday", repC = "Mason";   // the three standings
+    int foodPerDay = 9, milesPerDay = 5, trailChance = 55, hungerHealth = 3, horseWear = 2;
+    int huntAmmo = 3, huntSuccess = 70, huntFood = 16;
+    bool contradiction = true;          // the 1864 "both ledgers" flag
+    std::string startFooter = "Laporte, May 1864.";
+    std::string whyFood = "The food ran out miles from anyone who could spare more. Your household can go no farther.";
+    std::string whyHealth = "Sickness and exhaustion finished what the road started. Your household can go no farther.";
+    std::string whyHorses = "The horses gave out on the road. Without them the wagon, and the journey, ends here.";
+    std::string whyMorale = "Nobody has the heart for another mile. Your household turns back toward Laporte.";
+    std::string lostTitle = "Journey Lost";
+    std::string campBody = "Resting restores health, horses and spirits, but costs a day of food. Hunting costs 3 ammunition and a day, and may find game.";
+    std::string campRest = "A day of rest. The horses graze, the wagon gets mended, and nobody has to be anywhere.";
+    std::string huntGood = "Quiet work and a steady hand. You carry meat back to camp.";
+    std::string huntBad = "The game kept its distance all day. You return with little but sore feet.";
+    std::string tradeTitle = "Trading Post";
+    std::string tradeBody = "Supplies and favors are priced differently in each place. Spend carefully.";
+    std::string titleImage = "art/title.gif", campImage = "art/night_camp.gif",
+                victoryImage = "art/fort_collins.gif", lostImage = "art/night_camp.gif";
+    std::vector<ChapterEnding> endings;  // first match wins; none = the built-in 1864 endings
+    std::vector<ChapterEnding> codas;    // every match adds its body to the ending
+    std::string history;                 // added last
+};
+
 class GameEngine {
 public:
     using BodyReader = std::function<std::string(const std::string&)>;
@@ -117,6 +154,15 @@ public:
 
     // Re-load the world compiled into the firmware (world_data.hpp).
     bool loadEmbeddedWorld();
+    // Free the current world's memory before loading another (it must be reloaded after).
+    void unloadWorld();
+
+    // Apply a chapter.txt after loadFromText (which resets to the 1864 defaults).
+    // Unknown keys are ignored; returns false only if the text is empty.
+    bool loadChapter(const std::string& text, std::string* errorOut = nullptr);
+    const Chapter& chapter() const { return chapter_; }
+    // The chapter id a save file was made in ("1864" for saves without one).
+    static std::string chapterOfSave(const std::string& saveText);
 
     void seed(uint32_t s) { rng_ = s ? s : 1u; }
     void startGame();
@@ -149,12 +195,13 @@ private:
     uint32_t nextRand();
     void evaluateReputation();
     void clampResources();
-    std::string repLabel(int value, const std::string& npc) const;
+    std::string repLabel(int value, bool third) const;
     std::string dateLabel() const;
     std::string deltaSummary(const Resources& before) const;
     const Location* findLocation(const std::string& id) const;
 
     GameMode mode_ = GameMode::TITLE;
+    Chapter chapter_;
     Resources resources_;
     std::vector<Location> locations_;
     std::vector<std::string> route_;

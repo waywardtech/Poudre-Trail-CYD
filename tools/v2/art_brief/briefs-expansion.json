@@ -1,0 +1,1973 @@
+[
+ {
+  "num": "21",
+  "slug": "p-canyon-fall",
+  "chapter": "Prologue, 1836",
+  "kind": "Scene · Prologue stop",
+  "title": "The canyon mouth in autumn",
+  "use": "The Prologue's first stop and fall camp. Behind arriving, reading and the season's first choices. The player is Antoine Janis, aged twelve, with his father's trapping party.",
+  "light": "Late September, mid-morning. Cottonwoods turning gold, the river low and clear, the first frost burning off the grass.",
+  "composition": "Where the Cache la Poudre leaves the foothills: rock walls closing in on the left, the river spreading into braided channels toward the plains on the right. The party's camp on a gravel bench: four or five men, a boy, saddle and pack horses, a fire, packs of traps. No buildings anywhere: it is 1836.",
+  "loops": [
+   "Smoke from the camp fire",
+   "Water riffling over the gravel bar",
+   "A horse's tail swishing"
+  ],
+  "loop_ids": [
+   "smoke",
+   "riffles",
+   "horse-tail"
+  ],
+  "layers": [],
+  "refs": [
+   "Alfred Jacob Miller's sketches of the 1837 caravan and trappers' camps (Walters Art Museum; Joslyn Art Museum)",
+   "Karl Bodmer's 1833–34 landscapes and camps, for period dress and gear",
+   "The canyon mouth at Bellvue and Laporte today, for the landforms",
+   "NPS and University of Northern Colorado pages on trappers' work and tools"
+  ],
+  "care": "Period: 1836. No roads, buildings, fences or wagons. Trappers' dress: wool capotes, hunting shirts of leather or calico, wool trousers or leather leggings, moccasins, fur or wool caps. Rifles are flintlocks or early percussion.",
+  "horizon": 0.42,
+  "sky": "#D9E2E8",
+  "zones": [
+   {
+    "x": 30,
+    "y": 70,
+    "w": 170,
+    "h": 190,
+    "label": "Canyon walls",
+    "kind": "mass"
+   },
+   {
+    "x": 230,
+    "y": 150,
+    "w": 230,
+    "h": 110,
+    "label": "Camp, boy, father",
+    "kind": "focal"
+   },
+   {
+    "x": 290,
+    "y": 70,
+    "w": 60,
+    "h": 80,
+    "label": "Smoke",
+    "kind": "loop"
+   },
+   {
+    "x": 380,
+    "y": 270,
+    "w": 200,
+    "h": 50,
+    "label": "Riffles",
+    "kind": "loop"
+   }
+  ]
+ },
+ {
+  "num": "22",
+  "slug": "p-beaver-meadow",
+  "chapter": "Prologue, 1836",
+  "kind": "Scene · Prologue stop",
+  "title": "Setting traps in the beaver meadow",
+  "use": "The upper river and its beaver meadows: the heart of the trapping loop. Shown before every 'read the sign' and 'set the line' choice, so it must hold several things to notice: a fresh beaver slide, cut willows, a dam, and on some visits a moccasin print or the edge of an Arapaho camp (optional layers).",
+  "light": "Dawn in October. Mist on still water, the meadow grey-green, ice at the edges.",
+  "composition": "A broad meadow of beaver ponds and willow behind a long dam, foothills beyond. In the middle ground the old engagé, thigh-deep in the water, sets a trap at the bank while the boy watches from the edge holding the chain stake. A beaver lodge in the pond. Fresh-cut willow stumps and a slide in the near bank (bottom left, above the caption area).",
+  "loops": [
+   "Mist drifting over the ponds",
+   "Rings on the water where a beaver dived",
+   "Willow leaves stirring"
+  ],
+  "loop_ids": [
+   "mist",
+   "rings",
+   "willows"
+  ],
+  "layers": [
+   "arapaho-camp",
+   "moccasin-print"
+  ],
+  "refs": [
+   "Descriptions of setting a beaver trap: NPS 'Mountain Men and Trappers'; Oregon History Project, beaver trapping",
+   "Alfred Jacob Miller, 'Trapping Beaver' (1837)",
+   "Beaver ponds and dams on the upper Poudre today"
+  ],
+  "care": "The trap is set in shallow water at the bank with its chain staked in deeper water so the beaver drowns; castoreum on a twig above it. Optional layer 'arapaho-camp': two or three lodges and smoke at the far edge of the meadow. Optional layer 'moccasin-print': one print in the mud near the slide, readable at 320 × 240.",
+  "horizon": 0.33,
+  "sky": "#C9D3D9",
+  "zones": [
+   {
+    "x": 210,
+    "y": 140,
+    "w": 200,
+    "h": 110,
+    "label": "Engagé setting trap, boy",
+    "kind": "focal"
+   },
+   {
+    "x": 430,
+    "y": 150,
+    "w": 120,
+    "h": 60,
+    "label": "Beaver lodge",
+    "kind": "mass"
+   },
+   {
+    "x": 30,
+    "y": 240,
+    "w": 160,
+    "h": 70,
+    "label": "Slide, cut willows (sign)",
+    "kind": "focal"
+   },
+   {
+    "x": 60,
+    "y": 130,
+    "w": 520,
+    "h": 50,
+    "label": "Mist",
+    "kind": "loop"
+   },
+   {
+    "x": 520,
+    "y": 110,
+    "w": 110,
+    "h": 50,
+    "label": "Layer: Arapaho camp",
+    "kind": "note"
+   }
+  ]
+ },
+ {
+  "num": "23",
+  "slug": "p-hide-camp",
+  "chapter": "Prologue, 1836",
+  "kind": "Scene · Prologue",
+  "title": "Plews on the hoops",
+  "use": "The work of the season: skinning, fleshing and drying beaver pelts. Behind the trapping results and the camp screen in the fall and spring hunts. A grizzly can appear at the elk carcass beyond camp (optional layer).",
+  "light": "Afternoon, low autumn sun through cottonwoods; long shadows.",
+  "composition": "Camp in the cottonwood bottoms. Beaver pelts stretched on willow hoops, propped in a row to dry; the boy scraping a pelt on a log; the father checking a hoop; a meat rack with elk; packs and traps under a tarp. Beyond, at the edge of the trees, the remains of an elk carcass.",
+  "loops": [
+   "Smoke from the drying fire",
+   "Hoops turning slightly in the wind"
+  ],
+  "loop_ids": [
+   "smoke",
+   "hoops"
+  ],
+  "layers": [
+   "grizzly"
+  ],
+  "refs": [
+   "Skins dried on willow hoops and scraped: 'This Reckless Breed of Men' excerpts; Museum of the Mountain Man",
+   "Alfred Jacob Miller's camp scenes, 1837",
+   "Cottonwood bottoms on the lower Poudre"
+  ],
+  "care": "Optional layer 'grizzly': a grizzly at the carcass, half hidden, not attacking.",
+  "horizon": 0.3,
+  "sky": "#E3D2B4",
+  "zones": [
+   {
+    "x": 150,
+    "y": 150,
+    "w": 280,
+    "h": 110,
+    "label": "Boy scraping, hoops, father",
+    "kind": "focal"
+   },
+   {
+    "x": 470,
+    "y": 120,
+    "w": 140,
+    "h": 80,
+    "label": "Carcass (grizzly layer)",
+    "kind": "note"
+   },
+   {
+    "x": 60,
+    "y": 80,
+    "w": 70,
+    "h": 80,
+    "label": "Smoke",
+    "kind": "loop"
+   }
+  ]
+ },
+ {
+  "num": "24",
+  "slug": "p-cache",
+  "chapter": "Prologue, 1836",
+  "kind": "Scene · Prologue key moment",
+  "title": "Hiding the powder",
+  "use": "The founding moment of the river's name, as Janis told it: caught by snow on the way to winter camp, the party buries its powder and heavy goods in a cache on the south bank. Behind the storm and the cache choices.",
+  "light": "Early winter, late afternoon in a snowstorm; grey-blue, the light failing.",
+  "composition": "A dry bench above the river with a lone cottonwood. Two men dig a deep, jug-shaped pit; the boy holds a keg of powder wrapped in hide; the father keeps watch toward the river; the horses stand tail to the wind. The pit's spoil is being carried off on a robe so the ground shows nothing.",
+  "loops": [
+   "Falling snow",
+   "Breath and blown snow around the diggers"
+  ],
+  "loop_ids": [
+   "snow",
+   "breath"
+  ],
+  "layers": [],
+  "refs": [
+   "Trapper's cache: Museum of the Mountain Man; Wikipedia 'Trapper's cache'",
+   "The DAR marker near Bellvue (1910) and the river's naming legend, Fort Collins History Connection",
+   "Pleasant Valley, south of Bellvue, for the landform"
+  ],
+  "care": "The naming of the river on this trip is a story (Janis's own), not established fact; paint it as a working moment, not a heroic one.",
+  "horizon": 0.38,
+  "sky": "#9FA9B2",
+  "zones": [
+   {
+    "x": 180,
+    "y": 140,
+    "w": 260,
+    "h": 120,
+    "label": "Pit, diggers, boy with powder",
+    "kind": "focal"
+   },
+   {
+    "x": 470,
+    "y": 110,
+    "w": 130,
+    "h": 100,
+    "label": "Father on watch",
+    "kind": "mass"
+   },
+   {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 300,
+    "label": "Snow (full frame)",
+    "kind": "loop"
+   }
+  ]
+ },
+ {
+  "num": "25",
+  "slug": "p-winter-camp",
+  "chapter": "Prologue, 1836–37",
+  "kind": "Scene · Prologue stop",
+  "title": "The starving moon",
+  "use": "Winter camp in the foothills. Behind the hunger, sickness and neighbours choices; the camp screen in winter.",
+  "light": "Night, deep snow; firelight inside a brush-and-hide shelter, moonlight on snow outside.",
+  "composition": "A sheltered side valley under drifts. A lean-to of poles, brush and hides against a rock face, firelight inside: the father lying sick under robes, the boy feeding the fire, the engagé mending a moccasin. Thin horses outside, stripping cottonwood bark.",
+  "loops": [
+   "Fire",
+   "Snow sifting from a branch",
+   "Stars"
+  ],
+  "loop_ids": [
+   "fire",
+   "snow-sift",
+   "stars"
+  ],
+  "layers": [],
+  "refs": [
+   "Trappers holing up for winter: Utah History To Go, 'Traders, Trappers and Mountain Men'",
+   "Horses fed on cottonwood bark in winter (fur-trade journals)",
+   "Alfred Jacob Miller's night camp scenes"
+  ],
+  "care": "",
+  "horizon": 0.0,
+  "sky": "#1D2433",
+  "zones": [
+   {
+    "x": 170,
+    "y": 130,
+    "w": 300,
+    "h": 130,
+    "label": "Shelter, fire, sick father, boy",
+    "kind": "focal"
+   },
+   {
+    "x": 500,
+    "y": 170,
+    "w": 130,
+    "h": 90,
+    "label": "Horses stripping bark",
+    "kind": "mass"
+   },
+   {
+    "x": 290,
+    "y": 200,
+    "w": 70,
+    "h": 60,
+    "label": "Fire",
+    "kind": "loop"
+   }
+  ]
+ },
+ {
+  "num": "26",
+  "slug": "p-spring-river",
+  "chapter": "Prologue, 1837",
+  "kind": "Scene · Prologue stop",
+  "title": "Prime fur, rising water",
+  "use": "The spring hunt and the return to the cache. Behind the 'one more week' choice and recovering the cache.",
+  "light": "April, bright and cold; snow on the high peaks, the river brown and rising, first green on the willows.",
+  "composition": "The bench from brief 24 in spring: the cottonwood, the cache ground now bare. The party digs it open; packs of dried plews on a fallen log; the river loud and high behind them, a cottonwood limb going by in the current.",
+  "loops": [
+   "Fast water",
+   "Debris going by in the current"
+  ],
+  "loop_ids": [
+   "water",
+   "debris"
+  ],
+  "layers": [
+   "cache-robbed"
+  ],
+  "refs": [
+   "Brief 24 (same place, other season)",
+   "Spring runoff on the Poudre (photographs)"
+  ],
+  "care": "Optional layer 'cache-robbed': the pit open and torn, goods scattered, tracks leading away.",
+  "horizon": 0.36,
+  "sky": "#C7D6E2",
+  "zones": [
+   {
+    "x": 190,
+    "y": 150,
+    "w": 250,
+    "h": 110,
+    "label": "Opening the cache",
+    "kind": "focal"
+   },
+   {
+    "x": 0,
+    "y": 250,
+    "w": 640,
+    "h": 60,
+    "label": "High water",
+    "kind": "loop"
+   },
+   {
+    "x": 470,
+    "y": 130,
+    "w": 120,
+    "h": 70,
+    "label": "Cottonwood",
+    "kind": "mass"
+   }
+  ]
+ },
+ {
+  "num": "27",
+  "slug": "p-rendezvous",
+  "chapter": "Prologue, 1836–37",
+  "kind": "Scene · Prologue stop",
+  "title": "Rendezvous on the Green River",
+  "use": "The Prologue's last stop: trade, races, drink and news, and the end of the boy's first season. Behind the trading screen and the coda.",
+  "light": "July, high summer afternoon on a wide sage valley; dust and haze.",
+  "composition": "A great temporary camp along the Green River: trappers' tents and brush shelters, hundreds of lodges of the Shoshone and other nations, horse herds, the fur company's trading tent with bales of goods. In the foreground the boy and his father unloading packs of plews; at a distance, two women in eastern bonnets and dark dresses being stared at by the camp.",
+  "loops": [
+   "Dust from a horse race",
+   "Smoke from many fires",
+   "Flag on the company tent"
+  ],
+  "loop_ids": [
+   "dust",
+   "smoke",
+   "flag"
+  ],
+  "layers": [],
+  "refs": [
+   "Alfred Jacob Miller's paintings of the 1837 rendezvous on the Green River (Walters Art Museum)",
+   "Narcissa Whitman and Eliza Spalding at the 1836 rendezvous (HistoryLink; NPS)",
+   "Upper Green River Rendezvous site, Daniel, Wyoming"
+  ],
+  "care": "The Shoshone, Nez Perce, Flathead and other nations who came to trade must be dressed and housed correctly for their nation; review before final art.",
+  "horizon": 0.3,
+  "sky": "#D8D2C2",
+  "zones": [
+   {
+    "x": 150,
+    "y": 160,
+    "w": 230,
+    "h": 100,
+    "label": "Boy, father, plews",
+    "kind": "focal"
+   },
+   {
+    "x": 400,
+    "y": 120,
+    "w": 220,
+    "h": 80,
+    "label": "Company tent, missionaries",
+    "kind": "mass"
+   },
+   {
+    "x": 20,
+    "y": 110,
+    "w": 160,
+    "h": 60,
+    "label": "Race dust",
+    "kind": "loop"
+   }
+  ]
+ },
+ {
+  "num": "28",
+  "slug": "p-father",
+  "chapter": "Prologue, 1836",
+  "kind": "Portrait · Prologue",
+  "title": "Antoine Janis the elder",
+  "use": "The father: behind his advice and his choices, and in the journal that is the Prologue's save.",
+  "light": "Firelight on one side, night on the other.",
+  "composition": "Half-length portrait of a French-Missouri fur trapper in his forties, weathered, a pipe, a capote over a hunting shirt, a powder horn. Behind him, out of focus, the boy asleep under a robe.",
+  "loops": [
+   "Fire flicker on his face"
+  ],
+  "loop_ids": [
+   "firelight"
+  ],
+  "layers": [],
+  "refs": [
+   "Alfred Jacob Miller's trapper portraits (1837)",
+   "French-Canadian and Missouri French dress of the 1830s"
+  ],
+  "care": "No photograph of him is known. He is drawn from the period, not from a likeness; do not borrow a known face.",
+  "horizon": 0.0,
+  "sky": "#2A2420",
+  "zones": [
+   {
+    "x": 200,
+    "y": 60,
+    "w": 240,
+    "h": 220,
+    "label": "The father",
+    "kind": "focal"
+   },
+   {
+    "x": 470,
+    "y": 210,
+    "w": 140,
+    "h": 60,
+    "label": "Sleeping boy",
+    "kind": "mass"
+   }
+  ]
+ },
+ {
+  "num": "29",
+  "slug": "i-ridge-1844",
+  "chapter": "Interlude, 1844",
+  "kind": "Scene · Interlude",
+  "title": "The valley from the ridge, 1844",
+  "use": "Janis returns at twenty and stakes his claim. The Interlude's opening.",
+  "light": "Early June morning, clear, green; the river high.",
+  "composition": "A young man on horseback on a hogback ridge looking down on the river bottom west of present Laporte: cottonwoods, grass, the river's bend, the foothills. Nothing built. He is small in the frame; the land is the subject.",
+  "loops": [
+   "Grass moving",
+   "A hawk"
+  ],
+  "loop_ids": [
+   "grass",
+   "hawk"
+  ],
+  "layers": [],
+  "refs": [
+   "The hogbacks west of Laporte today",
+   "Brief 01 (the same valley, later)"
+  ],
+  "care": "",
+  "horizon": 0.4,
+  "sky": "#CFE0EC",
+  "zones": [
+   {
+    "x": 60,
+    "y": 120,
+    "w": 140,
+    "h": 140,
+    "label": "Janis on horseback",
+    "kind": "focal"
+   },
+   {
+    "x": 230,
+    "y": 150,
+    "w": 380,
+    "h": 110,
+    "label": "River bottom (the claim)",
+    "kind": "mass"
+   }
+  ]
+ },
+ {
+  "num": "30",
+  "slug": "i-fort-laramie",
+  "chapter": "Interlude, 1844–46",
+  "kind": "Scene · Interlude",
+  "title": "Fort Laramie in the 1840s",
+  "use": "Where Janis and his brother Nicholas work as interpreters, and where he marries First Elk Woman.",
+  "light": "Summer afternoon, dust and glare.",
+  "composition": "The adobe walls and blockhouses of Fort John (Fort Laramie) on the Laramie River; Lakota lodges on the flats outside; emigrant wagons by the gate; traders, engagés and Lakota families mixing.",
+  "loops": [
+   "Flag",
+   "Dust from wagons"
+  ],
+  "loop_ids": [
+   "flag",
+   "dust"
+  ],
+  "layers": [],
+  "refs": [
+   "Alfred Jacob Miller's 1837 views of Fort William (the first Fort Laramie)",
+   "Fort Laramie National Historic Site, history of Fort John (adobe, 1841)",
+   "Emigrant diaries of 1845–46 describing the fort"
+  ],
+  "care": "Lakota lodges, dress and horse gear checked for the 1840s by Oglala Lakota reviewers.",
+  "horizon": 0.38,
+  "sky": "#E5D8BF",
+  "zones": [
+   {
+    "x": 180,
+    "y": 110,
+    "w": 280,
+    "h": 120,
+    "label": "Fort John walls",
+    "kind": "focal"
+   },
+   {
+    "x": 470,
+    "y": 160,
+    "w": 160,
+    "h": 90,
+    "label": "Lakota lodges",
+    "kind": "mass"
+   },
+   {
+    "x": 30,
+    "y": 190,
+    "w": 140,
+    "h": 70,
+    "label": "Wagons",
+    "kind": "mass"
+   }
+  ]
+ },
+ {
+  "num": "31",
+  "slug": "i-first-elk-woman",
+  "chapter": "Interlude, 1846",
+  "kind": "Portrait · historical person",
+  "title": "First Elk Woman",
+  "use": "First Elk Woman (later Mary Janis), Oglala Lakota, at the time of her marriage to Antoine Janis in 1846. She appears through the whole story.",
+  "light": "Soft morning light outside a lodge.",
+  "composition": "Half-length portrait of a Lakota woman in her mid-twenties: a direct, self-possessed gaze; a dress, robe and ornaments correct for the Oglala of the 1840s. Behind her, out of focus, the lodges near Fort Laramie.",
+  "loops": [
+   "Wind in the fringe of her robe"
+  ],
+  "loop_ids": [
+   "fringe"
+  ],
+  "layers": [],
+  "refs": [
+   "Oglala Lakota dress of the 1840s: Karl Bodmer's 1833 portraits; Smithsonian NMAI collections",
+   "Fort Collins Museum of Discovery, Laporte tour (her life)"
+  ],
+  "care": "A real person with living descendants. No photograph of her at this age is known. Her likeness, dress and ornaments must be reviewed by Oglala Lakota advisers and, if possible, the Janis family, before final art. She must not be posed as an object of the viewer's gaze.",
+  "horizon": 0.0,
+  "sky": "#CDBFA6",
+  "zones": [
+   {
+    "x": 200,
+    "y": 50,
+    "w": 240,
+    "h": 230,
+    "label": "First Elk Woman",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "32",
+  "slug": "i-horse-creek",
+  "chapter": "Interlude, 1851",
+  "kind": "Scene · Interlude",
+  "title": "The council at Horse Creek",
+  "use": "The 1851 Fort Laramie treaty council, where Janis meets Friday, who interprets for the Arapaho.",
+  "light": "September, morning; thousands of lodges, haze of smoke.",
+  "composition": "The great council on the North Platte at Horse Creek: commissioners under an arbour of poles and boughs; leaders of the Lakota, Cheyenne, Arapaho, Shoshone, Crow and others seated by nation; interpreters standing between. In the foreground at the edge of the arbour, a young Arapaho man in a mix of Arapaho and American clothes (Friday) speaking.",
+  "loops": [
+   "Smoke",
+   "Flags on the arbour"
+  ],
+  "loop_ids": [
+   "smoke",
+   "flags"
+  ],
+  "layers": [],
+  "refs": [
+   "Accounts of the 1851 council (Father De Smet; NPS Fort Laramie history)",
+   "Friday's biography (Wikipedia; Fort Collins History Connection)"
+  ],
+  "care": "Each nation's dress and seating must be correct; review with Arapaho, Lakota and Cheyenne advisers. No war bonnets unless documented for the person.",
+  "horizon": 0.3,
+  "sky": "#E1D7C2",
+  "zones": [
+   {
+    "x": 170,
+    "y": 110,
+    "w": 300,
+    "h": 140,
+    "label": "Arbour, council",
+    "kind": "focal"
+   },
+   {
+    "x": 60,
+    "y": 180,
+    "w": 110,
+    "h": 90,
+    "label": "Friday interpreting",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "33",
+  "slug": "c-colona",
+  "chapter": "Part One, 1858–59",
+  "kind": "Scene · Part One stop",
+  "title": "Colona",
+  "use": "The new town: Part One's first and central stop. Behind arriving, reading and the travel menu at Colona.",
+  "light": "Spring evening, warm, smoke rising.",
+  "composition": "A handful of new log cabins along the river, mixed with a camp of Arapaho lodges in the cottonwoods: the town as a mixed place, not a white one. Women of several nations at work between cabins and lodges; children; horses; a freight wagon (the player's) arriving.",
+  "loops": [
+   "Smoke from cabins and lodges",
+   "Horses grazing",
+   "Children running"
+  ],
+  "loop_ids": [
+   "smoke",
+   "horses",
+   "children"
+  ],
+  "layers": [],
+  "refs": [
+   "Fort Collins Museum of Discovery, Laporte tour: 'They platted 50 houses and named it Colona'",
+   "The Janis cabin (Fort Collins Museum of Discovery grounds)",
+   "Arapaho lodges: University of Colorado Arapaho project"
+  ],
+  "care": "About 150 Arapaho lodges came with Janis's party; the families were French, French-Canadian, Lakota, Arapaho and Cheyenne. Review lodges and dress with Arapaho and Lakota advisers.",
+  "horizon": 0.4,
+  "sky": "#E6C9A2",
+  "zones": [
+   {
+    "x": 80,
+    "y": 140,
+    "w": 230,
+    "h": 120,
+    "label": "Cabins",
+    "kind": "focal"
+   },
+   {
+    "x": 340,
+    "y": 130,
+    "w": 260,
+    "h": 120,
+    "label": "Arapaho lodges",
+    "kind": "focal"
+   },
+   {
+    "x": 20,
+    "y": 230,
+    "w": 120,
+    "h": 60,
+    "label": "Arriving wagon",
+    "kind": "mass"
+   }
+  ]
+ },
+ {
+  "num": "34",
+  "slug": "c-ferry",
+  "chapter": "Part One, 1859",
+  "kind": "Scene · Part One",
+  "title": "The crossing",
+  "use": "The Cache la Poudre crossing during the gold rush. Behind the ferry, fording and Little Willow choices.",
+  "light": "June, high water, midday.",
+  "composition": "A rope ferry (a flat scow on a cable) carrying a wagon across the high, fast river; a line of covered wagons waiting on the bank; oxen; a woman on horseback in the shallows upstream reading the current (Little Willow).",
+  "loops": [
+   "Current",
+   "Ferry cable swaying"
+  ],
+  "loop_ids": [
+   "water",
+   "cable"
+  ],
+  "layers": [],
+  "refs": [
+   "Cherokee Trail diaries describing the crossing by raft and the 1859 ferry (Cherokee Trail, Butler CC)",
+   "Period rope ferries on western rivers (photographs)"
+  ],
+  "care": "",
+  "horizon": 0.35,
+  "sky": "#D3DCE2",
+  "zones": [
+   {
+    "x": 200,
+    "y": 150,
+    "w": 220,
+    "h": 100,
+    "label": "Ferry with wagon",
+    "kind": "focal"
+   },
+   {
+    "x": 470,
+    "y": 140,
+    "w": 120,
+    "h": 90,
+    "label": "Little Willow",
+    "kind": "focal"
+   },
+   {
+    "x": 0,
+    "y": 250,
+    "w": 640,
+    "h": 60,
+    "label": "Current",
+    "kind": "loop"
+   }
+  ]
+ },
+ {
+  "num": "35",
+  "slug": "c-store",
+  "chapter": "Part One, 1859–60",
+  "kind": "Scene · Part One and side quest",
+  "title": "The store at Colona",
+  "use": "Janis's grocery and saloon in his new cabin, 1859. Behind the store trading game in the side quest, and Part One's trading screen.",
+  "light": "Daylight from the door and one small window; a lantern.",
+  "composition": "Inside a log store: a plank counter, shelves of flour sacks, coffee, sugar, bolts of cloth, blankets, kettles, knives, powder kegs; a stack of buffalo robes taken in trade. At the counter, a gold seeker in a slouch hat with a sack of dust, and a Lakota family with a robe to trade. The player's place is behind the counter (we look out from it).",
+  "loops": [
+   "Dust in the light from the door",
+   "Lantern"
+  ],
+  "loop_ids": [
+   "dust",
+   "lamp"
+  ],
+  "layers": [],
+  "refs": [
+   "Brief 03 (Janis's store in 1864: keep the room consistent, younger)",
+   "The Janis cabin's dimensions (Fort Collins Museum of Discovery)",
+   "Inventories of frontier trading stores, 1850s"
+  ],
+  "care": "Lakota family's dress reviewed by Oglala advisers.",
+  "horizon": 0.0,
+  "sky": "#4A3A2A",
+  "zones": [
+   {
+    "x": 130,
+    "y": 120,
+    "w": 380,
+    "h": 140,
+    "label": "Counter, customers",
+    "kind": "focal"
+   },
+   {
+    "x": 0,
+    "y": 40,
+    "w": 120,
+    "h": 230,
+    "label": "Door light",
+    "kind": "loop"
+   }
+  ]
+ },
+ {
+  "num": "36",
+  "slug": "c-council",
+  "chapter": "Part One, 1859–60",
+  "kind": "Scene · Part One and side quest",
+  "title": "Council beneath the tree",
+  "use": "Friday's council under the great cottonwood at the mouth of Boxelder Creek: Part One's counsel scenes and the side quest's council.",
+  "light": "Late afternoon, dappled shade under the tree, bright grass beyond.",
+  "composition": "The immense cottonwood (about 100 feet) spreads over a circle of seated Arapaho men and women; Friday speaks; Cheyenne and Lakota visitors in the circle; Janis and the player's household at the edge, invited. Horses and lodges beyond.",
+  "loops": [
+   "Leaves and dappled light",
+   "Smoke from a pipe"
+  ],
+  "loop_ids": [
+   "leaves",
+   "smoke"
+  ],
+  "layers": [],
+  "refs": [
+   "Brief 06 (the Council Tree, 1864): same tree",
+   "Friday and the Council Tree (Fort Collins History Connection)"
+  ],
+  "care": "Review the council's seating, dress and the pipe with Arapaho advisers; if the pipe should not be shown, leave it out.",
+  "horizon": 0.35,
+  "sky": "#E0D6B8",
+  "zones": [
+   {
+    "x": 120,
+    "y": 140,
+    "w": 400,
+    "h": 120,
+    "label": "Council circle, Friday",
+    "kind": "focal"
+   },
+   {
+    "x": 80,
+    "y": 0,
+    "w": 480,
+    "h": 120,
+    "label": "Cottonwood canopy",
+    "kind": "loop"
+   }
+  ]
+ },
+ {
+  "num": "37",
+  "slug": "c-freight",
+  "chapter": "Part One, 1859–61",
+  "kind": "Scene · Part One trail",
+  "title": "Freight on the Cherokee Trail",
+  "use": "The wagon-train business: behind Part One's road events between stops.",
+  "light": "Hot afternoon on the plains, dust.",
+  "composition": "A freight train of heavy wagons with bowed canvas tops pulled by yokes of oxen, strung out along the trail by the river; the bullwhacker walking beside the lead team; the player's wagon among them.",
+  "loops": [
+   "Dust",
+   "Canvas flapping"
+  ],
+  "loop_ids": [
+   "dust",
+   "canvas"
+  ],
+  "layers": [],
+  "refs": [
+   "Freighting on the plains, 1859 (NPS; Russell, Majors & Waddell)",
+   "Cherokee Trail (Wikipedia; WyoHistory)"
+  ],
+  "care": "",
+  "horizon": 0.42,
+  "sky": "#E3D5BA",
+  "zones": [
+   {
+    "x": 100,
+    "y": 160,
+    "w": 440,
+    "h": 100,
+    "label": "Wagons and oxen",
+    "kind": "focal"
+   },
+   {
+    "x": 60,
+    "y": 210,
+    "w": 200,
+    "h": 60,
+    "label": "Dust",
+    "kind": "loop"
+   }
+  ]
+ },
+ {
+  "num": "38",
+  "slug": "c-gold-camp",
+  "chapter": "Part One, 1859",
+  "kind": "Scene · Part One stop",
+  "title": "Denver City, 1859",
+  "use": "The end of the gold road: the camps on Cherry Creek where the freight goes. Behind the gold-camp stop.",
+  "light": "Grey morning after rain; mud.",
+  "composition": "A raw street of log and canvas buildings, tents and wagons; a saloon, an assay office, freight being unloaded; men in every kind of clothes; the mountains beyond.",
+  "loops": [
+   "Smoke",
+   "A sign swinging"
+  ],
+  "loop_ids": [
+   "smoke",
+   "sign"
+  ],
+  "layers": [],
+  "refs": [
+   "Denver City and Auraria in 1859 (Denver Public Library Western History photographs and sketches)"
+  ],
+  "care": "Signs on buildings may carry period lettering (that is part of the world).",
+  "horizon": 0.4,
+  "sky": "#B9BEC2",
+  "zones": [
+   {
+    "x": 120,
+    "y": 120,
+    "w": 400,
+    "h": 140,
+    "label": "Street, buildings, wagons",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "39",
+  "slug": "g-camp-circle",
+  "chapter": "Side quest, 1859–60",
+  "kind": "Scene · side quest",
+  "title": "The camp circle at the tree",
+  "use": "The gathering at the Council Tree: arriving and walking the camp with Little Willow.",
+  "light": "Summer evening, gold light, smoke.",
+  "composition": "A great circle of lodges on the bottoms around the Council Tree: Arapaho, visiting Cheyenne and Lakota, each band in its place; horse herds; children; racks of drying meat. Little Willow leads the player's household in.",
+  "loops": [
+   "Smoke",
+   "Horses",
+   "Lodge-pole streamers"
+  ],
+  "loop_ids": [
+   "smoke",
+   "horses",
+   "streamers"
+  ],
+  "layers": [],
+  "refs": [
+   "Arapaho band camps and lodges: University of Colorado Arapaho project; Encyclopedia of the Great Plains",
+   "Brief 06 and 36 (the tree)"
+  ],
+  "care": "Review with Arapaho, Cheyenne and Lakota advisers: lodge covers, painted designs (some belong to families and must not be invented), camp order. This is a gathering, not a modern powwow: no arena, no dance regalia of a later period.",
+  "horizon": 0.38,
+  "sky": "#E8CDA2",
+  "zones": [
+   {
+    "x": 60,
+    "y": 120,
+    "w": 520,
+    "h": 130,
+    "label": "Lodge circle",
+    "kind": "focal"
+   },
+   {
+    "x": 230,
+    "y": 210,
+    "w": 160,
+    "h": 60,
+    "label": "Willow and household",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "40",
+  "slug": "g-lodge",
+  "chapter": "Side quest, 1859–60",
+  "kind": "Scene · side quest",
+  "title": "Inside a lodge",
+  "use": "A guest in an Arapaho lodge: the visit and the meal.",
+  "light": "Firelight and the glow of the hide cover; smoke rising to the smoke hole.",
+  "composition": "The interior of a hide lodge: the fire at the centre, the liner around the walls, backrests and robes, parfleches and bags, the host family seated in their places, the guests where guests sit.",
+  "loops": [
+   "Fire",
+   "Smoke rising"
+  ],
+  "loop_ids": [
+   "fire",
+   "smoke"
+  ],
+  "layers": [],
+  "refs": [
+   "Arapaho lodges with liners, 16–20 poles (University of Colorado Arapaho project)",
+   "Museum collections of Arapaho parfleches, backrests and quillwork (Smithsonian NMAI)"
+  ],
+  "care": "Seating, objects and their meanings must be reviewed by Arapaho advisers before roughs go further; nothing sacred shown without permission.",
+  "horizon": 0.0,
+  "sky": "#3A2A1C",
+  "zones": [
+   {
+    "x": 200,
+    "y": 150,
+    "w": 240,
+    "h": 110,
+    "label": "Fire, host family",
+    "kind": "focal"
+   },
+   {
+    "x": 280,
+    "y": 30,
+    "w": 80,
+    "h": 120,
+    "label": "Smoke",
+    "kind": "loop"
+   }
+  ]
+ },
+ {
+  "num": "41",
+  "slug": "g-gathering",
+  "chapter": "Side quest, 1859–60",
+  "kind": "Scene · side quest",
+  "title": "Chokecherries and plums",
+  "use": "Gathering with Little Willow and the women; the place where the snake strikes.",
+  "light": "Late August, hot, bright; deep shade in the thickets.",
+  "composition": "A thicket of wild plum and chokecherry along a creek; women with bags and baskets picking; children; Little Willow showing the player which fruit to take. A rattlesnake coiled in the shade at the base of a bush, nearly invisible (bottom right, above the caption area).",
+  "loops": [
+   "Leaves",
+   "A bird in the bushes"
+  ],
+  "loop_ids": [
+   "leaves",
+   "bird"
+  ],
+  "layers": [
+   "snake-strike"
+  ],
+  "refs": [
+   "Chokecherry and wild plum in the Colorado foothills (botanical photographs)",
+   "Plains women's gathering (University of Colorado Arapaho project)",
+   "Prairie rattlesnake (photographs)"
+  ],
+  "care": "Optional layer 'snake-strike': the snake struck, the player's hand pulled back, Willow turning. No gore.",
+  "horizon": 0.0,
+  "sky": "#C5D08E",
+  "zones": [
+   {
+    "x": 120,
+    "y": 110,
+    "w": 330,
+    "h": 150,
+    "label": "Women gathering, Willow",
+    "kind": "focal"
+   },
+   {
+    "x": 470,
+    "y": 230,
+    "w": 110,
+    "h": 60,
+    "label": "Snake (hidden)",
+    "kind": "note"
+   }
+  ]
+ },
+ {
+  "num": "42",
+  "slug": "g-lodge-night",
+  "chapter": "Side quest, 1859–60",
+  "kind": "Scene · side quest",
+  "title": "Stories by the fire",
+  "use": "The player, recovering from the snakebite in a lodge, hears stories and watches the family's work. Behind the stories and the recovery days.",
+  "light": "Night, low fire.",
+  "composition": "The lodge of brief 40 at night: the player lying under a robe, a woman tending them; an older man or woman telling a story to children; a girl doing quillwork in the firelight.",
+  "loops": [
+   "Fire",
+   "Hands at work (quillwork)"
+  ],
+  "loop_ids": [
+   "fire",
+   "hands"
+  ],
+  "layers": [],
+  "refs": [
+   "Brief 40 (same lodge)",
+   "Quillwork (Smithsonian NMAI collections)"
+  ],
+  "care": "Who tells stories, to whom and in which season are Arapaho matters: review with advisers. The care given to the player is shown as care, without depicting a specific medicine.",
+  "horizon": 0.0,
+  "sky": "#2A1E16",
+  "zones": [
+   {
+    "x": 140,
+    "y": 140,
+    "w": 360,
+    "h": 120,
+    "label": "Storyteller, children, player",
+    "kind": "focal"
+   },
+   {
+    "x": 290,
+    "y": 210,
+    "w": 60,
+    "h": 50,
+    "label": "Fire",
+    "kind": "loop"
+   }
+  ]
+ },
+ {
+  "num": "43",
+  "slug": "g-hunt",
+  "chapter": "Side quest, 1859–60",
+  "kind": "Scene · side quest",
+  "title": "After the hunt",
+  "use": "The summer buffalo hunt: the household helps with the butchering and hauling.",
+  "light": "Midday on the plains, high sun, dust settling.",
+  "composition": "On the open plain after the run: hunters on horseback in the distance; in the foreground women and men butchering a bison, meat being loaded onto travois and the household's wagon; hides being rolled. A sense of plenty and of nothing wasted.",
+  "loops": [
+   "Dust",
+   "Grass"
+  ],
+  "loop_ids": [
+   "dust",
+   "grass"
+  ],
+  "layers": [],
+  "refs": [
+   "Plains bison hunts and butchering (Karl Bodmer; Alfred Jacob Miller; Encyclopedia of the Great Plains)"
+  ],
+  "care": "Show the work, not the kill. Review with Arapaho advisers.",
+  "horizon": 0.42,
+  "sky": "#E3D7B9",
+  "zones": [
+   {
+    "x": 120,
+    "y": 160,
+    "w": 400,
+    "h": 100,
+    "label": "Butchering, travois, wagon",
+    "kind": "focal"
+   },
+   {
+    "x": 380,
+    "y": 120,
+    "w": 220,
+    "h": 50,
+    "label": "Distant riders",
+    "kind": "mass"
+   }
+  ]
+ },
+ {
+  "num": "44",
+  "slug": "g-races",
+  "chapter": "Side quest, 1859–60",
+  "kind": "Scene · side quest",
+  "title": "Horse races on the bottoms",
+  "use": "Races and wagers at the gathering; Janis's young sons ride.",
+  "light": "Late afternoon, long shadows, dust lit gold.",
+  "composition": "Riders bareback at full gallop along the river flat; a crowd from every band watching and shouting; wagers of horses and robes changing hands.",
+  "loops": [
+   "Dust",
+   "Crowd"
+  ],
+  "loop_ids": [
+   "dust",
+   "crowd"
+  ],
+  "layers": [],
+  "refs": [
+   "Plains horse racing (period accounts and paintings)"
+  ],
+  "care": "",
+  "horizon": 0.4,
+  "sky": "#E9C998",
+  "zones": [
+   {
+    "x": 100,
+    "y": 150,
+    "w": 440,
+    "h": 100,
+    "label": "Racers",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "45",
+  "slug": "g-farewell",
+  "chapter": "Side quest, 1859–60",
+  "kind": "Scene · side quest",
+  "title": "Breaking camp",
+  "use": "The bands leave the tree; Friday asks the household to remember.",
+  "light": "Early morning, cool, mist.",
+  "composition": "Lodges coming down; travois loaded; bands moving off in lines along the river in different directions. Friday on foot beside the Council Tree with the player's household.",
+  "loops": [
+   "Mist",
+   "Moving column"
+  ],
+  "loop_ids": [
+   "mist",
+   "column"
+  ],
+  "layers": [],
+  "refs": [
+   "Brief 39 (same camp)"
+  ],
+  "care": "",
+  "horizon": 0.38,
+  "sky": "#D6DCDD",
+  "zones": [
+   {
+    "x": 80,
+    "y": 140,
+    "w": 200,
+    "h": 120,
+    "label": "Friday and household",
+    "kind": "focal"
+   },
+   {
+    "x": 320,
+    "y": 160,
+    "w": 300,
+    "h": 70,
+    "label": "Departing bands",
+    "kind": "mass"
+   }
+  ]
+ },
+ {
+  "num": "46",
+  "slug": "r-julesburg-pony",
+  "chapter": "Part Two, 1860",
+  "kind": "Scene · Part Two stop",
+  "title": "A rider comes in at Julesburg",
+  "use": "Julesburg, the only Pony Express home station in Colorado. Behind the Pony Express events.",
+  "light": "Morning, wind, blowing dust.",
+  "composition": "The Julesburg station: low sod and log buildings, corrals, a stage coach, freight wagons. A Pony Express rider galloping in, the station keeper running out with the fresh horse; a mochila (leather mail cover) being swung across.",
+  "loops": [
+   "Dust",
+   "Flag"
+  ],
+  "loop_ids": [
+   "dust",
+   "flag"
+  ],
+  "layers": [],
+  "refs": [
+   "Overland City (old Julesburg), NPS",
+   "Pony Express riders and the mochila (Smithsonian National Postal Museum)"
+  ],
+  "care": "",
+  "horizon": 0.42,
+  "sky": "#D9D2BE",
+  "zones": [
+   {
+    "x": 160,
+    "y": 140,
+    "w": 280,
+    "h": 120,
+    "label": "Rider and fresh horse",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "47",
+  "slug": "r-coach-twain",
+  "chapter": "Part Two, 1861",
+  "kind": "Scene · Part Two",
+  "title": "The westbound coach, July 1861",
+  "use": "The Overland coach at Julesburg with two passengers: Samuel Clemens and his brother Orion. Behind the Twain event.",
+  "light": "Hot afternoon.",
+  "composition": "A Concord coach drawn up at the station, mail sacks on the roof; a young man of twenty-five with a thick moustache and curly hair climbing down, curious; an older, serious man with law books (Orion). The player's freight wagon beside them.",
+  "loops": [
+   "Horses stamping",
+   "Dust"
+  ],
+  "loop_ids": [
+   "horses",
+   "dust"
+  ],
+  "layers": [],
+  "refs": [
+   "Photographs of Samuel Clemens c. 1860–62 (Mark Twain Project; Library of Congress)",
+   "Concord coaches (Wells Fargo history; Abbot-Downing)",
+   "Roughing It, chapters 4–10"
+  ],
+  "care": "Clemens's likeness from photographs of about 1861, not later white-haired Twain.",
+  "horizon": 0.4,
+  "sky": "#E2D4B6",
+  "zones": [
+   {
+    "x": 150,
+    "y": 120,
+    "w": 300,
+    "h": 140,
+    "label": "Coach, Sam and Orion",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "48",
+  "slug": "r-cody",
+  "chapter": "Part Two, 1860",
+  "kind": "Scene · Part Two",
+  "title": "A boy named Will Cody",
+  "use": "Young Will Cody, a messenger for Russell, Majors & Waddell, who says he rides for the Pony Express. Behind the Cody event.",
+  "light": "Evening at the station.",
+  "composition": "A lanky boy of fourteen on a quick horse beside a freight wagon, grinning, telling a story to hostlers who don't quite believe him. The road west behind him.",
+  "loops": [
+   "Horse shifting",
+   "Lantern"
+  ],
+  "loop_ids": [
+   "horse",
+   "lamp"
+  ],
+  "layers": [],
+  "refs": [
+   "Earliest photographs of William F. Cody (Buffalo Bill Center of the West)",
+   "Buffalo Bill and the Pony Express (WyoHistory; Center of the West)"
+  ],
+  "care": "He is a boy, not the showman. No buckskin show costume.",
+  "horizon": 0.4,
+  "sky": "#D7BFA0",
+  "zones": [
+   {
+    "x": 210,
+    "y": 120,
+    "w": 220,
+    "h": 140,
+    "label": "Will Cody",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "49",
+  "slug": "r-telegraph",
+  "chapter": "Part Two, 1861",
+  "kind": "Scene · Part Two",
+  "title": "The wire",
+  "use": "The telegraph line reaching Julesburg in October 1861; the Pony Express ends.",
+  "light": "Autumn, clear and cold, low sun.",
+  "composition": "A crew setting a telegraph pole on the open plain; a line of new poles running to the horizon; a Pony rider reining in to watch them.",
+  "loops": [
+   "Wire swaying",
+   "Grass"
+  ],
+  "loop_ids": [
+   "wire",
+   "grass"
+  ],
+  "layers": [],
+  "refs": [
+   "Pacific Telegraph construction, 1861 (WyoHistory, 'Telegraph crosses Wyoming')"
+  ],
+  "care": "",
+  "horizon": 0.45,
+  "sky": "#C8D7E3",
+  "zones": [
+   {
+    "x": 120,
+    "y": 120,
+    "w": 300,
+    "h": 140,
+    "label": "Pole crew, rider",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "50",
+  "slug": "r-laporte-station",
+  "chapter": "Part Two, 1862",
+  "kind": "Scene · Part Two stop",
+  "title": "The stage comes to Laporte",
+  "use": "Laporte as headquarters of the Overland stage's Mountain Division. Behind the Part Two Laporte stop.",
+  "light": "Morning, fresh snow on the peaks.",
+  "composition": "The new log stage station near the river crossing; a Concord coach arriving with a six-horse team; hostlers with fresh horses; the Taylors at the door; the town grown beside it.",
+  "loops": [
+   "Dust",
+   "Smoke"
+  ],
+  "loop_ids": [
+   "dust",
+   "smoke"
+  ],
+  "layers": [],
+  "refs": [
+   "Laporte stage station (HMdb marker; losthistory.net)",
+   "Brief 02 (Laporte in 1864)"
+  ],
+  "care": "",
+  "horizon": 0.4,
+  "sky": "#D4DCE3",
+  "zones": [
+   {
+    "x": 140,
+    "y": 130,
+    "w": 320,
+    "h": 130,
+    "label": "Station, coach",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "51",
+  "slug": "r-virginia-dale-1862",
+  "chapter": "Part Two, 1862",
+  "kind": "Scene · Part Two stop",
+  "title": "Virginia Dale, being built",
+  "use": "Slade's new home station in 1862, with Virginia running the house. Behind the Part Two Virginia Dale events.",
+  "light": "Late summer afternoon in the high meadow.",
+  "composition": "The log station of Virginia Dale under construction in its valley of granite outcrops: logs being raised, a corral, horses; a woman in a dark dress at the door (Virginia); a man on a horse at a distance (Jack).",
+  "loops": [
+   "Horse tail",
+   "Dust"
+  ],
+  "loop_ids": [
+   "horse-tail",
+   "dust"
+  ],
+  "layers": [],
+  "refs": [
+   "Virginia Dale station, still standing on its original site (Virginia Dale Community Club; HMdb)",
+   "Brief 08 (Virginia Dale in 1864)"
+  ],
+  "care": "",
+  "horizon": 0.4,
+  "sky": "#D3DDE6",
+  "zones": [
+   {
+    "x": 150,
+    "y": 130,
+    "w": 300,
+    "h": 130,
+    "label": "Station going up, Virginia",
+    "kind": "focal"
+   },
+   {
+    "x": 470,
+    "y": 150,
+    "w": 120,
+    "h": 80,
+    "label": "Jack, distant",
+    "kind": "mass"
+   }
+  ]
+ },
+ {
+  "num": "52",
+  "slug": "r-slade",
+  "chapter": "Part Two, 1861–62",
+  "kind": "Portrait · historical person",
+  "title": "Jack Slade",
+  "use": "Joseph Alfred 'Jack' Slade, division superintendent: courteous at breakfast, frightening after dark. Behind his events and the legend told around the stove.",
+  "light": "Lamplight in a station room, one side in shadow.",
+  "composition": "Half-length portrait of a man of about thirty at a station table: neat, cool, a coffee cup, a revolver on the belt. The shadowed side hints at the other man.",
+  "loops": [
+   "Lamp flicker"
+  ],
+  "loop_ids": [
+   "lamp"
+  ],
+  "layers": [],
+  "refs": [
+   "The known photograph of Joseph A. Slade (Wikipedia; Montana Historical Society)",
+   "Roughing It, chapter 10, with the Mark Twain Project's notes"
+  ],
+  "care": "Paint the man, not the legend: no trophy ears, no gore.",
+  "horizon": 0.0,
+  "sky": "#2E241C",
+  "zones": [
+   {
+    "x": 190,
+    "y": 60,
+    "w": 260,
+    "h": 220,
+    "label": "Slade",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "53",
+  "slug": "r-camp-collins-1862",
+  "chapter": "Part Two, 1862",
+  "kind": "Scene · Part Two",
+  "title": "Soldiers at Laporte",
+  "use": "Camp Collins established at Laporte, July 1862: the 9th Kansas, then the 1st Colorado. Behind the army contract events.",
+  "light": "Summer morning.",
+  "composition": "Rows of army tents on the flat by the river at Laporte; cavalry horses on a picket line; soldiers cutting hay; Arapaho lodges a little distance off, watching.",
+  "loops": [
+   "Flag",
+   "Horses"
+  ],
+  "loop_ids": [
+   "flag",
+   "horses"
+  ],
+  "layers": [],
+  "refs": [
+   "Van Lennep's sketch of Camp Collins (Fort Collins History Connection)",
+   "Camp Collins (Wikipedia)"
+  ],
+  "care": "",
+  "horizon": 0.4,
+  "sky": "#D5DFE6",
+  "zones": [
+   {
+    "x": 120,
+    "y": 140,
+    "w": 360,
+    "h": 110,
+    "label": "Tents, picket line",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "54",
+  "slug": "h-hungate-news",
+  "chapter": "Part Three, 1864",
+  "kind": "Scene · Part Three",
+  "title": "The news from Box Elder Creek",
+  "use": "June 13, 1864: word of the Hungate killings reaches the Laporte stage station, two days after the flood. Behind the panic events.",
+  "light": "Grey day after the flood; mud.",
+  "composition": "People crowded around a newspaper and a rider at the stage station; fear and anger on their faces; a soldier; at the edge, an Arapaho man of Friday's band who has come for rations, and the crowd turning to look at him.",
+  "loops": [
+   "Paper flapping"
+  ],
+  "loop_ids": [
+   "paper"
+  ],
+  "layers": [],
+  "refs": [
+   "Hungate massacre (Wikipedia; University of Denver 'Hungate Massacre')",
+   "Brief 50 (the station)"
+  ],
+  "care": "No bodies, no depiction of the killings. The subject is the fear and how it is turned.",
+  "horizon": 0.0,
+  "sky": "#9FA6AA",
+  "zones": [
+   {
+    "x": 120,
+    "y": 120,
+    "w": 300,
+    "h": 140,
+    "label": "Crowd, newspaper",
+    "kind": "focal"
+   },
+   {
+    "x": 450,
+    "y": 140,
+    "w": 130,
+    "h": 120,
+    "label": "Arapaho man",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "55",
+  "slug": "h-rations",
+  "chapter": "Part Three, 1864",
+  "kind": "Scene · Part Three",
+  "title": "At the camp gate",
+  "use": "Friday's band, peaceful and hungry, drawing rations at Camp Collins in the summer of fear. Behind the rations events.",
+  "light": "Hot afternoon.",
+  "composition": "Families of Friday's band waiting at the camp's commissary with sacks; a soldier issuing flour; Friday speaking with an officer; settlers watching from a distance.",
+  "loops": [
+   "Dust"
+  ],
+  "loop_ids": [
+   "dust"
+  ],
+  "layers": [],
+  "refs": [
+   "Native Americans in Larimer County (Fort Collins History Connection): Friday's band worked for ranchers and drew rations"
+  ],
+  "care": "Review with Arapaho advisers.",
+  "horizon": 0.38,
+  "sky": "#E1D3B3",
+  "zones": [
+   {
+    "x": 140,
+    "y": 130,
+    "w": 340,
+    "h": 130,
+    "label": "Families, Friday, officer",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "56",
+  "slug": "h-burned-station",
+  "chapter": "Part Three, 1864",
+  "kind": "Scene · Part Three",
+  "title": "The road is closed",
+  "use": "August 1864: stations burned along the South Platte and the stage stops. Behind the road-closed event.",
+  "light": "Evening, smoke in the sky.",
+  "composition": "The burned shell of a sod-and-log stage station on the plains, a coach overturned and abandoned, telegraph wire down; smoke from another fire on the horizon.",
+  "loops": [
+   "Smoke",
+   "Wire swinging"
+  ],
+  "loop_ids": [
+   "smoke",
+   "wire"
+  ],
+  "layers": [],
+  "refs": [
+   "Overland Mail superintendent's report of August 31, 1864 (University of Wisconsin digital collections)"
+  ],
+  "care": "No bodies.",
+  "horizon": 0.45,
+  "sky": "#C9A27E",
+  "zones": [
+   {
+    "x": 160,
+    "y": 140,
+    "w": 300,
+    "h": 120,
+    "label": "Burned station",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "57",
+  "slug": "h-auntie-stone",
+  "chapter": "Part Three, 1864",
+  "kind": "Scene · Part Three",
+  "title": "Auntie Stone's mess",
+  "use": "Autumn 1864 at the new post: Elizabeth Stone serves the officers' mess. Behind the Auntie Stone event.",
+  "light": "Lamplight, warm, evening.",
+  "composition": "A log mess room: a long table, officers in shell jackets, a woman in her fifties (Auntie Stone) bringing a dish, the player's household invited.",
+  "loops": [
+   "Lamp",
+   "Steam from the dish"
+  ],
+  "loop_ids": [
+   "lamp",
+   "steam"
+  ],
+  "layers": [],
+  "refs": [
+   "Photographs of Elizabeth Robbins Stone (Fort Collins History Connection)",
+   "Elizabeth Robbins Stone (Wikipedia)"
+  ],
+  "care": "Her likeness from photographs.",
+  "horizon": 0.0,
+  "sky": "#3A2C20",
+  "zones": [
+   {
+    "x": 150,
+    "y": 120,
+    "w": 340,
+    "h": 140,
+    "label": "Table, Auntie Stone",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "58",
+  "slug": "x-laporte-winter",
+  "chapter": "Postlog, 1865",
+  "kind": "Scene · Postlog",
+  "title": "Laporte, winter 1865",
+  "use": "After Sand Creek and the Julesburg raids: the road closed, the town hungry. Behind the Sand Creek and Julesburg news.",
+  "light": "Grey winter day, snow.",
+  "composition": "Laporte's cabins in snow, the stage road empty, smoke from a few chimneys; a woman (First Elk Woman) at her door looking east.",
+  "loops": [
+   "Snow",
+   "Smoke"
+  ],
+  "loop_ids": [
+   "snow",
+   "smoke"
+  ],
+  "layers": [],
+  "refs": [
+   "Brief 02 and 50 (Laporte)",
+   "Sand Creek Massacre National Historic Site (NPS)"
+  ],
+  "care": "Sand Creek is told through those who hear of it; this image is quiet.",
+  "horizon": 0.42,
+  "sky": "#B9C1C7",
+  "zones": [
+   {
+    "x": 140,
+    "y": 130,
+    "w": 340,
+    "h": 130,
+    "label": "Laporte in snow, First Elk Woman",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "59",
+  "slug": "x-julesburg-burning",
+  "chapter": "Postlog, 1865",
+  "kind": "Scene · Postlog",
+  "title": "Julesburg burns",
+  "use": "February 2, 1865, seen from far off. Behind the Julesburg vignette.",
+  "light": "Night, a red glow on the horizon.",
+  "composition": "A wide, dark plain; on the horizon the glow and smoke of a burning town; in the foreground a single rider stopped on a rise, watching.",
+  "loops": [
+   "Glow flicker",
+   "Smoke"
+  ],
+  "loop_ids": [
+   "glow",
+   "smoke"
+  ],
+  "layers": [],
+  "refs": [
+   "Battle of Julesburg (Wikipedia)"
+  ],
+  "care": "Distance only; no fighting shown.",
+  "horizon": 0.55,
+  "sky": "#1A1418",
+  "zones": [
+   {
+    "x": 260,
+    "y": 150,
+    "w": 300,
+    "h": 110,
+    "label": "Glow on the horizon",
+    "kind": "focal"
+   },
+   {
+    "x": 80,
+    "y": 190,
+    "w": 120,
+    "h": 80,
+    "label": "Rider",
+    "kind": "mass"
+   }
+  ]
+ },
+ {
+  "num": "60",
+  "slug": "x-first-train",
+  "chapter": "Postlog, 1877",
+  "kind": "Scene · Postlog",
+  "title": "The first train down Mason Street",
+  "use": "October 1877: the Colorado Central reaches Fort Collins, not Laporte. Behind the rails vignette.",
+  "light": "Clear autumn morning.",
+  "composition": "A small steam locomotive and cars coming down the new track on Mason Street in Fort Collins, brick and frame buildings, a crowd; far off to the west, the old road toward Laporte, empty.",
+  "loops": [
+   "Steam",
+   "Smoke"
+  ],
+  "loop_ids": [
+   "steam",
+   "smoke"
+  ],
+  "layers": [],
+  "refs": [
+   "Railroads in Fort Collins (Fort Collins History Connection photographs)",
+   "Colorado Central Railroad (Wikipedia)"
+  ],
+  "care": "",
+  "horizon": 0.42,
+  "sky": "#CFDCE6",
+  "zones": [
+   {
+    "x": 140,
+    "y": 130,
+    "w": 320,
+    "h": 130,
+    "label": "Locomotive, crowd",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "61",
+  "slug": "x-friday-leaves",
+  "chapter": "Postlog, 1869",
+  "kind": "Scene · Postlog",
+  "title": "Friday's band leaves the valley",
+  "use": "1869: Governor Hunt forces the band out of Colorado. Behind the farewell vignette.",
+  "light": "Cold autumn morning, low cloud.",
+  "composition": "A thin line of families with horses and travois moving north away from the river; the Council Tree behind them; Friday on horseback at the rear, looking back.",
+  "loops": [
+   "Moving column",
+   "Wind in the grass"
+  ],
+  "loop_ids": [
+   "column",
+   "grass"
+  ],
+  "layers": [],
+  "refs": [
+   "Friday (Wikipedia); Warshinun (Fort Collins History Connection)",
+   "Brief 45 (the earlier farewell, for contrast)"
+  ],
+  "care": "Review with Northern Arapaho advisers.",
+  "horizon": 0.4,
+  "sky": "#AEB7BC",
+  "zones": [
+   {
+    "x": 100,
+    "y": 150,
+    "w": 420,
+    "h": 90,
+    "label": "Families leaving",
+    "kind": "focal"
+   },
+   {
+    "x": 480,
+    "y": 110,
+    "w": 120,
+    "h": 110,
+    "label": "Friday looking back",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "62",
+  "slug": "x-the-order",
+  "chapter": "Postlog, 1878",
+  "kind": "Scene · Postlog",
+  "title": "The order",
+  "use": "1878: Laporte's mixed families must choose. Janis sells his cabin. Behind the order vignette.",
+  "light": "Spring, overcast.",
+  "composition": "The Janis cabin with its door open and household goods loaded on a wagon; First Elk Woman and grown children; Antoine, now in his fifties, standing in the empty doorway; a neighbour's wagon already on the road north.",
+  "loops": [
+   "Wind",
+   "Horse shifting"
+  ],
+  "loop_ids": [
+   "wind",
+   "horse"
+  ],
+  "layers": [],
+  "refs": [
+   "The Janis cabin (Fort Collins Museum of Discovery)",
+   "Fort Collins Museum of Discovery, Laporte tour: 'All but one man chose to leave'"
+  ],
+  "care": "Review with Oglala Lakota advisers and, if possible, the Janis family.",
+  "horizon": 0.0,
+  "sky": "#A9AFB3",
+  "zones": [
+   {
+    "x": 140,
+    "y": 120,
+    "w": 340,
+    "h": 140,
+    "label": "Cabin, family, wagon",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "63",
+  "slug": "x-pine-ridge",
+  "chapter": "Postlog, 1878–90",
+  "kind": "Scene · Postlog",
+  "title": "Pine Ridge",
+  "use": "The family on the Red Cloud Agency at Pine Ridge. Behind the last vignette.",
+  "light": "Late summer evening on rolling grass and pine ridges.",
+  "composition": "A log house and a lodge side by side on the open hills of Pine Ridge; an old man and an old woman (Antoine and Mary) on a bench outside; grandchildren; horses.",
+  "loops": [
+   "Grass",
+   "Smoke"
+  ],
+  "loop_ids": [
+   "grass",
+   "smoke"
+  ],
+  "layers": [],
+  "refs": [
+   "Photographs of the Pine Ridge Agency, 1880s (Library of Congress)"
+  ],
+  "care": "Review with Oglala Lakota advisers and, if possible, the Janis family.",
+  "horizon": 0.45,
+  "sky": "#E2C9A0",
+  "zones": [
+   {
+    "x": 160,
+    "y": 140,
+    "w": 320,
+    "h": 120,
+    "label": "House, lodge, old couple",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "64",
+  "slug": "x-cabin-today",
+  "chapter": "Postlog, today",
+  "kind": "Scene · epilogue",
+  "title": "The cabin today",
+  "use": "The epilogue: the Janis cabin as it stands in Fort Collins today.",
+  "light": "Morning, present day.",
+  "composition": "The preserved log cabin on the grounds of the Fort Collins Museum of Discovery, with the present-day river trail and cottonwoods; no people, or one visitor reading the sign.",
+  "loops": [
+   "Leaves"
+  ],
+  "loop_ids": [
+   "leaves"
+  ],
+  "layers": [],
+  "refs": [
+   "Photographs of the Janis cabin at the Fort Collins Museum of Discovery"
+  ],
+  "care": "Paint it in the same style as the rest; present-day details (a sign, a path) are fine.",
+  "horizon": 0.4,
+  "sky": "#D3E1EA",
+  "zones": [
+   {
+    "x": 180,
+    "y": 130,
+    "w": 280,
+    "h": 130,
+    "label": "The cabin",
+    "kind": "focal"
+   }
+  ]
+ },
+ {
+  "num": "65",
+  "slug": "splash",
+  "chapter": "Whole game",
+  "kind": "Splash screen · title graphic",
+  "title": "Poudre Trail: the splash and the title",
+  "use": "The first screen of the game, shown at power-on while the game checks the microSD card, and again whenever the card is taken out. It must work with no card at all, so a reduced copy (320 × 240) is built into the firmware. Below the title the game draws the card's status in a small panel (bottom third). It is also the game's key art for the box, the website and the pitch.",
+  "light": "The valley at dusk, the last light on the peaks and the first stars; the mood of fifty years in one image.",
+  "composition": "An epic, quiet panorama of the Cache la Poudre valley at dusk: the river winding out of the canyon toward the plains, the Front Range dark against an amber sky. Faint in the landscape, as if layered in time, the story's moments: a trapper's fire at the canyon mouth, lodges by the great cottonwood, a stage on the road, a train's smoke far off on the plains. The title wordmark 'Poudre Trail' sits in the upper third, large and centred. Keep the bottom third darker and simple: the status panel goes there.",
+  "loops": [
+   "Stars appearing",
+   "Smoke from the trapper's fire"
+  ],
+  "loop_ids": [
+   "stars",
+   "smoke"
+  ],
+  "layers": [
+   "title",
+   "subtitle"
+  ],
+  "refs": [
+   "Brief 01 (the valley at first light): the same view, at the other end of the day",
+   "Lettering of the 1850s–1870s: survey map titles, engraved book title pages, stage-line and railroad broadsides",
+   "EB Garamond and Libre Franklin, the game's typefaces (tools/v2/fonts), for weight and colour"
+  ],
+  "care": "This is the one painting that carries lettering. Deliver the title as its own layer ('title': 'Poudre Trail' as a drawn wordmark, in the spirit of 19th-century engraved title lettering, not a font typed out) and an optional 'subtitle' layer ('The Cache la Poudre, 1836–1878'). Both RGBA on the full canvas, so the game can place them over a plain background too. The wordmark must read at 320 × 240: test it at 280 px wide. No other lettering in the painting.",
+  "horizon": 0.42,
+  "sky": "#C98A55",
+  "zones": [
+   {
+    "x": 120,
+    "y": 50,
+    "w": 400,
+    "h": 90,
+    "label": "Title wordmark (layer)",
+    "kind": "focal"
+   },
+   {
+    "x": 30,
+    "y": 150,
+    "w": 580,
+    "h": 110,
+    "label": "Valley at dusk, moments in time",
+    "kind": "mass"
+   },
+   {
+    "x": 120,
+    "y": 330,
+    "w": 400,
+    "h": 110,
+    "label": "Card status panel (drawn by the game)",
+    "kind": "note"
+   },
+   {
+    "x": 380,
+    "y": 20,
+    "w": 240,
+    "h": 60,
+    "label": "Stars",
+    "kind": "loop"
+   }
+  ]
+ }
+]

@@ -1,0 +1,6 @@
+locationId,label,foodDelta,ammoDelta,medicineDelta,tradeDelta,horseDelta,moraleDelta,healthDelta,repJanisDelta,repFridayDelta,repMasonDelta,resultText
+green_river,"Powder and lead for next season (+20 powder, -4 plews)",0,20,0,-4,0,0,0,0,0,0,The clerk weighs out the powder like it was gold.
+green_river,"Coffee, sugar and flour (+12 meat, -3 plews)",12,0,0,-3,0,2,0,0,0,0,"Coffee! Real coffee, the first since September."
+green_river,"A new blanket capote (+8 health, -3 plews)",0,0,0,-3,0,2,8,0,0,0,White wool with blue stripes. You feel rich.
+green_river,"Remedies from the company's chest (+1 remedies, -2 plews)",0,0,1,-2,0,0,0,0,0,0,"Calomel, laudanum and a lecture."
+green_river,"A horse, from a Shoshone trader (+15 horses, -5 plews)",0,0,0,-5,15,0,0,0,0,0,"A good horse, paint, and a hard bargain."

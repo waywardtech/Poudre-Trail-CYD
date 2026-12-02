@@ -150,6 +150,9 @@ static File bgFile;
 static String sceneSlug;
 static bool loopsOn = false;     // the Laporte painting's birds, smoke and window
 static bool shotOn = false;      // "shot": copy each pushed strip to serial
+static bool splashOn = false;    // the SD card screen: painted by code, no card needed
+static bool cardLost = false;    // a scene read failed: the card was probably pulled
+static void splashRow(uint16_t* row, int y);
 
 // A patch keeps the painting behind a loop (px) and what was finally pushed there
 // (fin), so a loop frame can put the text back on top of itself.
@@ -218,12 +221,15 @@ static uint32_t renderRows(int y0, int y1) {
         int rows = min(STRIP, y1 - sy);
         const int want = rows * W * 2;
         int got = -1;
-        if (bgFile) {
+        if (splashOn) {
+            for (int r = 0; r < rows; ++r) splashRow(&img[r * W], sy + r);
+            got = want;
+        } else if (bgFile) {
             got = bgFile.seek((uint32_t)sy * W * 2) ? bgFile.read((uint8_t*)img, want) : -1;
             if (got != want)       // retry once on a short read
                 got = bgFile.seek((uint32_t)sy * W * 2) ? bgFile.read((uint8_t*)img, want) : -1;
         }
-        if (got != want) memset(img, 0x10, want);                 // missing scene: near black
+        if (got != want) { memset(img, 0x10, want); if (bgFile) cardLost = true; }   // missing scene: near black
         if (loopsOn)
             for (Patch* p : patches)
                 for (int r = 0; r < rows; ++r) {
@@ -426,7 +432,50 @@ static const Location* currentStop() {
     return G->routeIndex() < r.size() ? &r[G->routeIndex()] : nullptr;
 }
 static int totalMiles() { return G->route().empty() ? 0 : G->route().back().milesFromStart; }
-static int travelDays(int miles) { return max(1, (abs(miles) + 4) / 5); }   // as the engine counts
+static int travelDays(int miles) {                    // as the engine counts
+    int mpd = max(1, G->chapter().milesPerDay);
+    return max(1, (abs(miles) + mpd - 1) / mpd);
+}
+static String lower(const std::string& s) { String r = s.c_str(); r.toLowerCase(); return r; }
+static bool is1864() { return G->chapter().id == "1864"; }
+
+// --- Chapters ----------------------------------------------------------------
+// The 1864 journey is the world in /data/ (or built into the firmware); the
+// Prologue is /data/ch0-prologue/ with its chapter.txt.
+static const char* PROLOGUE_DIR = "/data/ch0-prologue/";
+
+static std::string readSD(const String& path) {
+    File f = SD.open(path);
+    if (!f) return std::string();
+    std::string out;
+    out.reserve(f.size());
+    uint8_t buf[256];
+    int n;
+    while ((n = f.read(buf, sizeof buf)) > 0) out.append((const char*)buf, n);
+    f.close();
+    return out;
+}
+
+static bool hasPrologue() { return SD.exists(String(PROLOGUE_DIR) + "chapter.txt"); }
+
+static bool loadChapterWorld(const std::string& id) {
+    bool ok;
+    std::string err;
+    G->unloadWorld();                       // room for the new one
+    if (id == "prologue") {
+        String d = PROLOGUE_DIR;
+        auto reader = [](const std::string& path) { return readSD(String(PROLOGUE_DIR) + path.c_str()); };
+        ok = G->loadFromText(readSD(d + "locations.csv"), readSD(d + "events.csv"), readSD(d + "trades.csv"), reader, &err) &&
+             G->loadChapter(readSD(d + "chapter.txt"), &err);
+    } else {
+        auto reader = [](const std::string& path) { return readSD(String("/data/") + path.c_str()); };
+        ok = G->loadFromText(readSD("/data/locations.csv"), readSD("/data/events.csv"), readSD("/data/trades.csv"), reader, &err);
+        if (!ok) ok = G->loadEmbeddedWorld();       // old or missing card data: the built-in story
+    }
+    Serial.printf("[V2] chapter %s %s %s, heap %u\n", id.c_str(), ok ? "loaded" : "FAILED", err.c_str(),
+                  (unsigned)ESP.getFreeHeap());
+    return ok;
+}
 
 static bool saveGame() {
     SD.mkdir("/saves");
@@ -439,11 +488,11 @@ static bool saveGame() {
 }
 
 static bool loadGame() {
-    File f = SD.open(SAVE_PATH);
-    if (!f) return false;
-    String t = f.readString();
-    f.close();
-    return t.length() && G->loadSaveText(t.c_str());
+    std::string t = readSD(SAVE_PATH);
+    if (t.empty()) return false;
+    std::string id = GameEngine::chapterOfSave(t);    // load the save's own chapter first
+    if (G->chapter().id != id && !loadChapterWorld(id)) return false;
+    return G->loadSaveText(t);
 }
 
 // Which painting goes with what the engine is showing.
@@ -457,20 +506,42 @@ static String sceneForStop(const std::string& id) {
     return "02-laporte";
 }
 
-static String sceneFor(const Snapshot& s) {
-    if (s.mode == GameMode::TITLE) return "01-cover";
-    if (s.mode == GameMode::VICTORY) return "12-fort-collins";
-    if (s.mode == GameMode::GAME_OVER) return "19-night-camp";
-    if (s.mode == GameMode::TRAVEL || s.mode == GameMode::TRADE) return sceneForStop(s.locationId);
-    if (s.headline == "A Map With Blanks" || s.headline == "The Survey") return "13-ames";
+// An image field is either a v1 art path ("art/janis.png", mapped below) or
+// "v2:SLUG|FALLBACK": the new painting if it is on the card, else an existing one.
+static String sceneForImage(const std::string& img) {
+    if (img.rfind("v2:", 0) == 0) {
+        String v = img.c_str() + 3;
+        int bar = v.indexOf('|');
+        String want = bar < 0 ? v : v.substring(0, bar), fallback = bar < 0 ? String() : v.substring(bar + 1);
+        if (!fallback.length() || SD.exists("/v2/scenes/" + want + ".raw")) return want;
+        return fallback;
+    }
     static const struct { const char* key; const char* slug; } byImage[] = {
         {"janis", "03-janis"}, {"willow", "05-willow"}, {"friday", "07-friday"},
         {"virginia.png", "09-virginia"}, {"mason.png", "11-mason"}, {"map_table", "14-map"},
         {"old_point", "15-stone-point"}, {"trail_road", "16-trail"}, {"river_ford", "17-ford"},
         {"high_water", "18-high-water"}, {"night_camp", "19-night-camp"}, {"title", "01-cover"},
+        {"laporte", "02-laporte"}, {"canyon_mouth", "04-canyon"}, {"council_tree", "06-council-tree"},
+        {"virginia_dale", "08-virginia-dale"}, {"mason_claim", "10-mason-claim"}, {"fort_collins", "12-fort-collins"},
     };
     for (const auto& m : byImage)
-        if (s.imagePath.find(m.key) != std::string::npos) return m.slug;
+        if (img.find(m.key) != std::string::npos) return m.slug;
+    return String();
+}
+
+static String sceneFor(const Snapshot& s) {
+    if (s.mode == GameMode::TITLE) return "01-cover";
+    String slug;
+    if (s.mode == GameMode::TRAVEL || s.mode == GameMode::TRADE) {
+        const Location* l = currentStop();
+        if (l) slug = sceneForImage(l->image);
+        return slug.length() ? slug : sceneForStop(s.locationId);
+    }
+    if (s.headline == "A Map With Blanks" || s.headline == "The Survey") return "13-ames";
+    slug = sceneForImage(s.imagePath);
+    if (slug.length()) return slug;
+    if (s.mode == GameMode::VICTORY) return "12-fort-collins";
+    if (s.mode == GameMode::GAME_OVER) return "19-night-camp";
     return sceneForStop(s.locationId);
 }
 
@@ -488,7 +559,8 @@ static bool openScene(const String& slug) {
 }
 
 // --- Options on the choice screen ------------------------------------------
-enum { O_START = -1, O_LOAD = -2, O_TRAVEL = -3, O_TRADE = -4, O_CAMP = -5, O_SAVE = -6, O_MORE = -7 };
+enum { O_START = -1, O_LOAD = -2, O_TRAVEL = -3, O_TRADE = -4, O_CAMP = -5, O_SAVE = -6, O_MORE = -7,
+       O_START_PROLOGUE = -8, O_START_1864 = -9, O_TITLE = -10 };
 struct Opt { String label; int code; };
 static std::vector<Opt> shownOpts;
 
@@ -496,7 +568,11 @@ static std::vector<Opt> options() {
     std::vector<Opt> o;
     switch (snap.mode) {
     case GameMode::TITLE:
-        o = {{"Begin the journey", O_START}, {"Load the saved journey", O_LOAD}};
+        if (hasPrologue())
+            o = {{"Begin in 1836: Cache la Poudre", O_START_PROLOGUE}, {"Begin in 1864: High Water", O_START_1864},
+                 {"Load the saved journey", O_LOAD}};
+        else
+            o = {{"Begin the journey", O_START_1864}, {"Load the saved journey", O_LOAD}};
         break;
     case GameMode::TRAVEL: {
         const auto& r = G->route();
@@ -510,7 +586,9 @@ static std::vector<Opt> options() {
         break;
     }
     case GameMode::CAMP:
-        o = {{"Rest a day", 0}, {"Hunt (3 cartridges)", 1}, {"Load the saved journey", O_LOAD}, {"Break camp", 3}};
+        o = {{"Rest a day", 0},
+             {"Hunt (" + String(G->chapter().huntAmmo) + " " + lower(G->chapter().nameAmmo) + ")", 1},
+             {"Load the saved journey", O_LOAD}, {"Break camp", 3}};
         break;
     case GameMode::EVENT:
     case GameMode::TRADE:
@@ -520,8 +598,12 @@ static std::vector<Opt> options() {
         o = {{"Continue", 0}};
         break;
     case GameMode::VICTORY:
+        if (!is1864()) o = {{"Go on to 1864: High Water", O_START_1864}, {"Play this chapter again", O_START}};
+        else o = {{"Begin a new journey", O_START}};
+        o.push_back({"Return to the title", O_TITLE});
+        break;
     case GameMode::GAME_OVER:
-        o = {{"Begin a new journey", O_START}, {"Load the saved journey", O_LOAD}};
+        o = {{"Try again", O_START}, {"Load the saved journey", O_LOAD}, {"Return to the title", O_TITLE}};
         break;
     }
     return o;
@@ -533,13 +615,14 @@ static String choiceNote() {
     const Resources& r = snap.resources;
     switch (snap.mode) {
     case GameMode::TRADE: {
-        String n = String(r.tradeGoods) + " trade goods to spend.";
+        String n = String(r.tradeGoods) + " " + lower(G->chapter().nameTrade) + " to spend.";
         if (snap.footer != "Choose a trade.") n = String(snap.footer.c_str()) + " " + n;
         return n;
     }
     case GameMode::CAMP:
         if (snap.footer != "Camp.") return snap.footer.c_str();
-        return "Food " + String(r.food) + ", cartridges " + String(r.ammunition) + ", health " + String(r.health) + "%.";
+        return String(G->chapter().nameFood.c_str()) + " " + String(r.food) + ", " + lower(G->chapter().nameAmmo) + " " +
+               String(r.ammunition) + ", " + lower(G->chapter().nameHealth) + " " + String(r.health) + "%.";
     default: return "";
     }
 }
@@ -551,7 +634,7 @@ static void addTopBar() {
     int right = W - M;
     if (snap.mode == GameMode::TITLE) {
         opText(FONT_LABEL, "CACHE LA POUDRE VALLEY", M, y, C_WHITE);
-        opText(FONT_LABEL, "1864", W - M, y, C_DIM, TR_DATUM);
+        opText(FONT_LABEL, hasPrologue() ? "1836" "\xE2\x80\x93" "1878" : "1864", W - M, y, C_DIM, TR_DATUM);
         return;
     }
     if (screen == S_HOUSEHOLD) {
@@ -570,10 +653,10 @@ static void addTopBar() {
     }
     String date = snap.dateLabel.c_str();
     int comma = date.indexOf(',');
-    if (comma > 0) date = date.substring(0, comma);
+    if (comma > 0 && is1864()) date = date.substring(0, comma);   // other chapters cross a new year
     // Place on the first line, date under it, so long names never squeeze the date.
     opText(FONT_LABEL, ellipsize(FONT_LABEL, upper(snap.locationName), right - M - 12), M, y, C_WHITE);
-    opText(FONT_LABEL, upper(date), M, y + 15, C_TEXT);
+    if (screen != S_HOUSEHOLD) opText(FONT_LABEL, upper(date), M, y + 15, C_TEXT);   // the household shows the day
 }
 
 // A text action on the right edge with an arrow ("DECIDE ->"), above a hairline.
@@ -617,12 +700,13 @@ static void buildHousehold() {
     opText(FONT_TITLE, "Household", M, 34, C_WHITE);
     opText(FONT_LABEL, "DAY " + String(snap.day) + "  \xC2\xB7  " + String(l ? l->milesFromStart : 0) + " OF " +
                        String(totalMiles()) + " MILES", M, 63, C_DIM);
-    struct Cell { const char* name; int value; const char* unit; int low; };
+    const Chapter& c = G->chapter();
+    struct Cell { String name; int value; const char* unit; int low; };
     const Cell cells[] = {
-        {"FOOD", r.food, " lb", 25}, {"CARTRIDGES", r.ammunition, "", 3},
-        {"MEDICINE", r.medicine, "", 0}, {"TRADE GOODS", r.tradeGoods, "", 0},
-        {"HORSES", r.horseCondition, "%", 30}, {"HEALTH", r.health, "%", 30},
-        {"MORALE", r.morale, "%", 30},
+        {upper(c.nameFood), r.food, is1864() ? " lb" : "", 25}, {upper(c.nameAmmo), r.ammunition, "", 3},
+        {upper(c.nameMedicine), r.medicine, "", 0}, {upper(c.nameTrade), r.tradeGoods, "", is1864() ? 0 : -1},
+        {upper(c.nameHorses), r.horseCondition, "%", 30}, {upper(c.nameHealth), r.health, "%", 30},
+        {upper(c.nameMorale), r.morale, "%", 30},
     };
     const int colW = (W - 2 * M) / 2, top = 80, rowH = 31;
     for (int i = 0; i < 7; ++i) {
@@ -633,9 +717,9 @@ static void buildHousehold() {
     }
     const int py = top + 4 * rowH + 3;
     opFill(M, py - 4, W - 2 * M, 1, C_WHITE, A_RULE);
-    const struct { const char* name; std::string value; } people[] = {
-        {"JANIS", snap.reputationSummaryJanis}, {"FRIDAY", snap.reputationSummaryFriday},
-        {"MASON", snap.reputationSummaryMason},
+    const struct { String name; std::string value; } people[] = {
+        {upper(c.repA), snap.reputationSummaryJanis}, {upper(c.repB), snap.reputationSummaryFriday},
+        {upper(c.repC), snap.reputationSummaryMason},
     };
     const int pw = (W - 2 * M) / 3;
     for (int i = 0; i < 3; ++i) {
@@ -677,6 +761,9 @@ static void buildScreen() {
             deltas = wrap(FONT_LABEL, upper(body.substring(nl + 1)), textW);
             body = body.substring(0, nl);
         }
+        if (snap.mode == GameMode::TITLE && hasPrologue())
+            body = "The Cache la Poudre, 1836 to 1878. Begin as a boy of twelve on his father's trapping party, "
+                   "the year the river got its name, or in the spring of 1864, when the river rises.";
         auto lines = wrap(bodyFont, body, textW);
         const int deltaH = deltas.size() * 15 + (deltas.empty() ? 0 : 4);
         const int actionTop = H - 10 - ROW_H;
@@ -1201,11 +1288,25 @@ static void mapTap(int x, int y) {
 // --- Actions -----------------------------------------------------------------
 static void choose(int code) {
     switch (code) {
+    case O_START_PROLOGUE:
+    case O_START_1864:
+        if (!loadChapterWorld(code == O_START_PROLOGUE ? "prologue" : "1864")) {
+            note = "That chapter is not on the SD card.";
+            show(S_CHOICE);
+            break;
+        }
+        // fall through
     case O_START:
         G->seed(esp_random());
         G->startGame();
         refreshSnapshot();
+        lastTopKey = "";
         enterMode(true);
+        break;
+    case O_TITLE:
+        loadChapterWorld("1864");
+        refreshSnapshot();
+        show(S_SCENE);
         break;
     case O_LOAD:
         if (loadGame()) { refreshSnapshot(); note = "Journey loaded."; enterMode(true); }
@@ -1282,8 +1383,12 @@ static int hitAt(int x, int y) {
 static int downHit = -1;
 static int downX = 0, downY = 0, lastX = 0, lastY = 0;
 
+static void leaveSplash();
+static bool splashTapReady();
+
 static void onPress(int x, int y) {
     downX = lastX = x; downY = lastY = y;
+    if (splashOn) { downHit = -1; return; }
     if (mapVisible) { downHit = -1; Serial.printf("[V2] touch %d,%d on map\n", x, y); return; }
     downHit = hitAt(x, y);
     Serial.printf("[V2] touch %d,%d -> %s\n", x, y, downHit >= 0 ? actionName(hits[downHit].act) : "none");
@@ -1293,6 +1398,7 @@ static void onPress(int x, int y) {
 static void onMove(int x, int y) { lastX = x; lastY = y; }
 
 static void onRelease() {
+    if (splashOn) { if (splashTapReady()) leaveSplash(); return; }
     if (mapVisible) {
         int dx = lastX - downX, dy = lastY - downY;
         if (mz > 1 && dx * dx + dy * dy > 12 * 12) {     // a drag pans the map
@@ -1312,13 +1418,16 @@ static String cmdBuf;
 static void printState() {
     Serial.printf("[V2] state: mode=%s screen=%s scene=%s map=%d x%d %d,%d stop=%s day=%d\n", modeName(snap.mode),
                   screenName(screen), sceneSlug.c_str(), mapVisible, mz, mox, moy, snap.locationName.c_str(), snap.day);
-    Serial.printf("[V2] headline: %s\n", snap.headline.c_str());
+    Serial.printf("[V2] chapter=%s date=%s headline: %s\n", G->chapter().id.c_str(), snap.dateLabel.c_str(),
+                  snap.headline.c_str());
     const auto& hs = mapVisible ? mhits : hits;
     for (const Hit& h : hs)
         Serial.printf("[V2]   hit %s idx %d at %d,%d %dx%d\n", actionName(h.act), h.idx, h.x, h.y, h.w, h.h);
     if (!mapVisible && screen == S_CHOICE)
         for (size_t i = 0; i < shownOpts.size(); ++i) Serial.printf("[V2]   option %u: %s\n", (unsigned)i, shownOpts[i].label.c_str());
 }
+
+static void showSplashForTest(int state);
 
 static void handleCommand(String c) {
     c.trim();
@@ -1333,6 +1442,179 @@ static void handleCommand(String c) {
         shotOn = false;
         Serial.println("\nEND");
     } else if (c == "state") printState();
+    else if (c.startsWith("splash ")) showSplashForTest(c.substring(7).toInt());   // 0-4: checking .. lost
+    else if (c.startsWith("put ")) {
+        // put PATH SIZE, then exactly SIZE raw bytes: write a file to the card
+        // (content updates without taking the card out). Replies "PUT OK n" or "PUT FAIL".
+        int sp = c.lastIndexOf(' ');
+        String path = c.substring(4, sp);
+        long size = c.substring(sp + 1).toInt();
+        for (int i = 1; i < (int)path.length(); ++i)
+            if (path[i] == '/') SD.mkdir(path.substring(0, i));
+        File f = SD.open(path, FILE_WRITE);
+        Serial.println(f ? "PUT READY" : "PUT FAIL");
+        if (!f) return;
+        long got = 0;
+        uint8_t buf[256];
+        uint32_t t0 = millis();
+        while (got < size && millis() - t0 < 20000) {
+            int n = Serial.readBytes(buf, (size_t)min((long)sizeof buf, size - got));
+            if (n > 0) { f.write(buf, n); got += n; t0 = millis(); }
+        }
+        f.close();
+        Serial.printf("PUT %s %ld %s\n", got == size ? "OK" : "FAIL", got, path.c_str());
+    }
+}
+
+// --- SD card splash ----------------------------------------------------------
+// Shown at power-on while the card is checked, and whenever the card is taken
+// out. Painted by code (dusk sky, two ridges, the river, stars) so it works with
+// no card at all. The artist's splash painting (brief 65) will replace it.
+enum CardState { CARD_CHECKING, CARD_NONE, CARD_MISSING, CARD_READY, CARD_LOST };
+static CardState cardState = CARD_CHECKING;
+static String cardDetail;
+static bool resumeAfterSplash = false;     // the card came out mid-game: carry on when it is back
+static bool bootSplash = true;             // at power-on a ready card goes on to the title by itself
+static bool splashHold = false;            // "splash N" test screens stay until tapped
+static uint32_t sdHz = 20000000;
+static int16_t ridgeFar[W], ridgeNear[W], riverY[W];
+
+static uint16_t rgb(int r, int g, int b) {
+    return (uint16_t)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
+}
+
+static void initSplashShapes() {
+    for (int x = 0; x < W; ++x) {
+        ridgeFar[x]  = 118 + 16 * sinf(x * 0.021f + 1.0f) + 9 * sinf(x * 0.057f) + 4 * sinf(x * 0.13f + 2.0f);
+        ridgeNear[x] = 150 + 12 * sinf(x * 0.016f + 2.2f) + 6 * sinf(x * 0.071f + 1.0f) + 3 * sinf(x * 0.19f);
+        riverY[x]    = 196 + 14 * sinf(x * 0.028f + 0.5f) + 4 * sinf(x * 0.09f);
+    }
+}
+
+static void splashRow(uint16_t* row, int y) {
+    // Sky: night blue at the top to a dusk amber at the horizon.
+    float t = constrain(y / 150.0f, 0.0f, 1.0f);
+    int sr = 10 + (int)(t * t * 150), sg = 14 + (int)(t * t * 78), sb = 32 + (int)(t * 40);
+    uint16_t sky = rgb(sr, sg, sb);
+    for (int x = 0; x < W; ++x) {
+        uint16_t c;
+        if (y >= ridgeNear[x]) {
+            int d = y - riverY[x];
+            float half = 1.0f + (y - 160) / 28.0f;               // the river widens toward you
+            if (d > -half && d < half) c = rgb(70 + (y - 160), 62 + (y - 160) / 2, 70);
+            else c = rgb(14, 15, 18);
+        } else if (y >= ridgeFar[x]) {
+            c = rgb(30, 34, 46);
+        } else {
+            c = sky;
+            uint32_t h = (uint32_t)x * 73856093u ^ (uint32_t)y * 19349663u;
+            if (y < 100 && h % 911 == 0) c = rgb(200, 200, 210);   // stars
+        }
+        row[x] = c;
+    }
+}
+
+static const char* cardLabel() {
+    switch (cardState) {
+    case CARD_CHECKING: return "CHECKING THE SD CARD";
+    case CARD_NONE:     return "NO SD CARD";
+    case CARD_MISSING:  return "SD CARD: FILES MISSING";
+    case CARD_READY:    return "SD CARD READY";
+    case CARD_LOST:     return "THE SD CARD WAS REMOVED";
+    }
+    return "";
+}
+
+static void buildSplash() {
+    ops.clear(); hits.clear(); pressedHit = -1;
+    scrim = Scrim{};
+    textTop = 0;
+    opText(FONT_LABEL, "THE CACHE LA POUDRE", W / 2, 34, C_DIM, TC_DATUM);
+    opText(FONT_TITLE, "Poudre Trail", W / 2, 50, C_WHITE, TC_DATUM);
+    opFill(W / 2 - 40, 84, 80, 1, C_WHITE, A_RULE);
+    opText(FONT_LABEL, "1836 \xE2\x80\x93 1878", W / 2, 92, C_DIM, TC_DATUM);
+    // Status panel: a card icon, the state, and what to do.
+    const int py = 168;
+    opFill(0, py - 8, W, H - py + 8, C_BLACK, 215);
+    opFill(M, py - 8, W - 2 * M, 1, C_WHITE, A_RULE);
+    uint16_t ic = cardState == CARD_READY ? C_WHITE : cardState == CARD_CHECKING ? C_DIM : C_WARN;
+    int ix = M, iy = py + 4;                      // a microSD card outline, 16 x 22
+    opFill(ix, iy, 12, 1, ic, 255); opFill(ix + 12, iy, 1, 4, ic, 255); opFill(ix + 12, iy + 4, 4, 1, ic, 255);
+    opFill(ix + 16, iy + 4, 1, 18, ic, 255); opFill(ix, iy + 22, 17, 1, ic, 255); opFill(ix, iy, 1, 22, ic, 255);
+    for (int k = 0; k < 4; ++k) opFill(ix + 3 + k * 3, iy + 3, 1, 4, ic, 255);
+    opText(FONT_LABEL, cardLabel(), M + 28, py + 6, ic);
+    String what;
+    switch (cardState) {
+    case CARD_CHECKING: what = "One moment."; break;
+    case CARD_NONE:     what = "Insert the game's microSD card."; break;
+    case CARD_MISSING:  what = "Copy data/ to the card. " + cardDetail; break;
+    case CARD_READY:    what = resumeAfterSplash ? "Tap to carry on where you left off." : "Tap to begin."; break;
+    case CARD_LOST:     what = "Put it back to carry on where you left off."; break;
+    }
+    auto l = wrap(FONT_BODY, what, W - 2 * M - 28);
+    for (size_t i = 0; i < l.size() && i < 2; ++i) opText(FONT_BODY, l[i], M + 28, py + 22 + i * LH_BODY, C_TEXT);
+    if (cardState == CARD_READY) hits.push_back({0, 0, W, H, A_NONE, 1, false});
+}
+
+static void renderSplash() {
+    splashOn = true;
+    loopsOn = false;
+    buildSplash();
+    renderRows(0, H);
+    Serial.printf("[V2] splash: %s %s\n", cardLabel(), cardDetail.c_str());
+}
+
+// Re-mount the card and look for what the game needs.
+static CardState checkCard() {
+    if (bgFile) bgFile.close();
+    bgFile = File();
+    sceneSlug = "";
+    SD.end();
+    if (!cyd::sdBegin(sdHz) && !cyd::sdBegin(sdHz = 4000000)) return CARD_NONE;
+    const char* need[] = {"/v2/scenes/01-cover.raw", "/v2/scenes/02-laporte.raw", "/v2/bird.spr"};
+    cardDetail = "";
+    for (const char* n : need)
+        if (!SD.exists(n)) { cardDetail = String("Missing ") + n; return CARD_MISSING; }
+    if (birdSpr.frames == 0) loadSprite("/v2/bird.spr", birdSpr);
+    return CARD_READY;
+}
+
+// Cheap test during play: can the cover painting still be read?
+static bool cardStillThere() {
+    File f = SD.open("/v2/scenes/01-cover.raw");
+    uint8_t b[2];
+    bool ok = f && f.read(b, 2) == 2;
+    if (f) f.close();
+    return ok;
+}
+
+static void enterSplash(CardState st) {
+    cardState = st;
+    renderSplash();
+}
+
+static bool splashTapReady() { return cardState == CARD_READY || splashHold; }
+
+static void leaveSplash() {
+    bootSplash = false;
+    splashHold = false;
+    splashOn = false;
+    cardLost = false;
+    lastTopKey = "";
+    sceneSlug = "";
+    if (resumeAfterSplash) {
+        resumeAfterSplash = false;
+        if (mapVisible) renderMap(); else show(screen);
+    } else {
+        refreshSnapshot();
+        show(S_SCENE);
+    }
+}
+
+static void showSplashForTest(int state) {
+    resumeAfterSplash = true;
+    splashHold = true;
+    enterSplash((CardState)constrain(state, 0, 4));
 }
 
 // --- Main loop ---------------------------------------------------------------
@@ -1340,38 +1622,60 @@ void run(TFT_eSPI& tft, GameEngine& game) {
     T = &tft; G = &game;
     Serial.println("[V2] Poudre Trail v2");
 
-    SD.end();
-    uint32_t sdHz = 20000000;
-    if (!cyd::sdBegin(sdHz)) { sdHz = 4000000; cyd::sdBegin(sdHz); }
-    Serial.printf("[V2] SD at %u MHz\n", (unsigned)(sdHz / 1000000));
-
     for (Patch* p : patches) {
         p->px = (uint16_t*)malloc(p->w * p->h * 2);
         p->fin = (uint16_t*)malloc(p->w * p->h * 2);
     }
     strip = new TFT_eSprite(&tft);
     strip->setColorDepth(16);
-    bool stripOk = strip->createSprite(W, STRIP) != nullptr;
-    bool spriteOk = loadSprite("/v2/bird.spr", birdSpr);
-    bool coverOk = SD.exists("/v2/scenes/01-cover.raw");
-    if (!coverOk || !spriteOk || !stripOk) {
-        tft.fillScreen(TFT_BLACK);
-        tft.setTextColor(TFT_WHITE, TFT_BLACK);
-        tft.drawString("Copy data/v2/ to /v2/ on the SD card", 10, 110, 2);
-        Serial.printf("[V2] missing: cover=%d bird=%d strip=%d\n", coverOk, spriteOk, stripOk);
+    if (!strip->createSprite(W, STRIP)) {
+        Serial.println("[V2] no memory for the strip buffer");
         for (;;) delay(1000);
     }
     tft.setSwapBytes(true);
+    initSplashShapes();
 
-    refreshSnapshot();               // the engine starts on the title
-    show(S_SCENE);
-    Serial.printf("[V2] heap free=%u maxBlock=%u\n", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+    // The splash checks the card; the title follows once it is ready.
+    enterSplash(CARD_CHECKING);
+    uint32_t splashT = millis();
+    enterSplash(checkCard());
+    Serial.printf("[V2] SD at %u MHz, heap free=%u maxBlock=%u\n", (unsigned)(sdHz / 1000000),
+                  (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
 
-    uint32_t frame = 0, statT = millis(), busyUs = 0, frames = 0;
+    uint32_t frame = 0, statT = millis(), busyUs = 0, frames = 0, cardT = millis();
     bool wasDown = false; int upCount = 0;
     for (;;) {
         uint32_t f0 = micros();
-        if (loopsOn && !mapVisible && screen != S_HOUSEHOLD) {
+
+        if (splashOn) {
+            // Re-check the card each second until it is ready; leave on a tap, or by
+            // itself at power-on and when the card comes back mid-game.
+            if (!splashHold && cardState != CARD_READY && millis() - cardT >= 1000) {
+                cardT = millis();
+                CardState st = checkCard();
+                if (st == CARD_READY) {
+                    if (resumeAfterSplash) { leaveSplash(); continue; }
+                    enterSplash(st);
+                    splashT = millis();
+                } else if (st != cardState && cardState != CARD_LOST) enterSplash(st);
+            }
+            if (cardState == CARD_READY && bootSplash && millis() - splashT > 1500) {
+                bootSplash = false;
+                leaveSplash();
+                continue;
+            }
+        } else if (cardLost || millis() - cardT >= 3000) {
+            cardT = millis();
+            if (cardLost || !cardStillThere()) {      // the card is gone: back to the splash
+                Serial.println("[V2] SD card removed");
+                resumeAfterSplash = snap.mode != GameMode::TITLE;
+                cardLost = false;
+                enterSplash(CARD_LOST);
+                continue;
+            }
+        }
+
+        if (!splashOn && loopsOn && !mapVisible && screen != S_HOUSEHOLD) {
             drawBirds(frame);
             drawSmoke(frame);
             drawWindow(frame);
@@ -1381,7 +1685,7 @@ void run(TFT_eSPI& tft, GameEngine& game) {
         while (Serial.available()) {
             char ch = Serial.read();
             if (ch == '\n' || ch == '\r') { if (cmdBuf.length()) handleCommand(cmdBuf); cmdBuf = ""; }
-            else if (cmdBuf.length() < 64) cmdBuf += ch;
+            else if (cmdBuf.length() < 120) cmdBuf += ch;
         }
 
         int tx, ty;

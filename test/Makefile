@@ -11,5 +11,11 @@ $(BIN): $(SRC)
 run: $(BIN)
 	./$(BIN)
 
+test_prologue: test_prologue.cpp ../src/poudre_trail_engine.cpp
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+prologue: test_prologue
+	./test_prologue
+
 clean:
-	rm -f $(BIN)
+	rm -f $(BIN) test_prologue

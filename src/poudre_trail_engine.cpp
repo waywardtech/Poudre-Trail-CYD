@@ -138,10 +138,8 @@ static TradeOffer parseTrade(const std::vector<std::string>& row) {
 
 // ─── Engine ──────────────────────────────────────────────────────────────────
 
-static const int FOOD_PER_DAY      = 9;
-static const int TRAIL_EVENT_CHANCE = 55;   // percent per leg
-static const int HUNT_SUCCESS       = 70;   // percent
-static const int HUNT_AMMO          = 3;
+// Per-chapter numbers (food per day, trail-event chance, hunting) live in Chapter;
+// the defaults there are the 1864 journey's.
 
 GameEngine::GameEngine() {
     if (!loadEmbeddedWorld()) buildMinimalWorld();
@@ -228,9 +226,10 @@ bool GameEngine::loadFromText(const std::string& locCsv,
         return false;
     }
 
-    locations_ = locs;
-    events_    = evs;
-    trades_    = trades;
+    locations_ = std::move(locs);          // move, not copy: the ESP32 heap has no room for two worlds
+    events_    = std::move(evs);
+    trades_    = std::move(trades);
+    chapter_   = Chapter{};
     route_.clear();
     for (const auto& l : locations_) route_.push_back(l.id);
     routeIndex_ = 0;
@@ -238,6 +237,69 @@ bool GameEngine::loadFromText(const std::string& locCsv,
     currentEvent_ = nullptr;
     pending_.clear();
     return true;
+}
+
+// chapter.txt: key = value per line, '#' comments. Lists use numbered keys
+// (ending1, ending2 ...; coda1 ...), each "flag expression | title | body"
+// (codas: "flag expression | text"). An empty expression always matches.
+bool GameEngine::loadChapter(const std::string& text, std::string* err) {
+    auto kv = parseKV(text);
+    if (kv.empty()) { if (err) *err = "chapter.txt is empty"; return false; }
+    Chapter c;
+    auto str = [&](const char* k, std::string& out) { auto it = kv.find(k); if (it != kv.end()) out = it->second; };
+    auto num = [&](const char* k, int& out) { out = kvInt(kv, k, out); };
+    str("id", c.id); str("title", c.title); str("intro", c.intro);
+    num("start_year", c.startYear); num("start_month", c.startMonth); num("start_day", c.startDay);
+    num("food", c.start.food); num("ammunition", c.start.ammunition); num("medicine", c.start.medicine);
+    num("trade_goods", c.start.tradeGoods); num("horses", c.start.horseCondition);
+    num("morale", c.start.morale); num("health", c.start.health);
+    str("name_food", c.nameFood); str("name_ammunition", c.nameAmmo); str("name_medicine", c.nameMedicine);
+    str("name_trade_goods", c.nameTrade); str("name_horses", c.nameHorses);
+    str("name_morale", c.nameMorale); str("name_health", c.nameHealth);
+    str("rep_a", c.repA); str("rep_b", c.repB); str("rep_c", c.repC);
+    num("food_per_day", c.foodPerDay); num("miles_per_day", c.milesPerDay);
+    num("trail_chance", c.trailChance); num("hunger_health", c.hungerHealth); num("horse_wear", c.horseWear);
+    num("hunt_ammo", c.huntAmmo); num("hunt_success", c.huntSuccess); num("hunt_food", c.huntFood);
+    int contra = c.contradiction ? 1 : 0; num("contradiction", contra); c.contradiction = contra != 0;
+    str("start_footer", c.startFooter); str("lost_title", c.lostTitle);
+    str("why_food", c.whyFood); str("why_health", c.whyHealth); str("why_horses", c.whyHorses); str("why_morale", c.whyMorale);
+    str("camp_body", c.campBody); str("camp_rest", c.campRest); str("hunt_good", c.huntGood); str("hunt_bad", c.huntBad);
+    str("trade_title", c.tradeTitle); str("trade_body", c.tradeBody);
+    str("title_image", c.titleImage); str("camp_image", c.campImage);
+    str("victory_image", c.victoryImage); str("lost_image", c.lostImage);
+    str("history", c.history);
+    c.milesPerDay = std::max(1, c.milesPerDay);
+    c.startMonth  = std::max(1, std::min(12, c.startMonth));
+    c.startDay    = std::max(1, c.startDay);
+    for (int i = 1; i <= 20; ++i) {
+        auto e = kv.find("ending" + std::to_string(i));
+        if (e != kv.end()) {
+            auto p = splitStr(e->second, '|');
+            if (p.size() >= 3) c.endings.push_back({p[0], p[1], p[2]});
+        }
+        auto d = kv.find("coda" + std::to_string(i));
+        if (d != kv.end()) {
+            auto p = splitStr(d->second, '|');
+            if (p.size() >= 2) c.codas.push_back({p[0], "", p[1]});
+        }
+    }
+    chapter_ = c;
+    return true;
+}
+
+std::string GameEngine::chapterOfSave(const std::string& text) {
+    auto kv = parseKV(text);
+    auto it = kv.find("chapter");
+    return it == kv.end() || it->second.empty() ? std::string("1864") : it->second;
+}
+
+void GameEngine::unloadWorld() {
+    currentEvent_ = nullptr;
+    pending_.clear();
+    std::vector<Event>().swap(events_);
+    std::vector<Location>().swap(locations_);
+    trades_.clear();
+    std::vector<TradeOffer>().swap(currentTrades_);
 }
 
 #if __has_include("world_data.hpp")
@@ -296,16 +358,22 @@ uint32_t GameEngine::nextRand() {
 }
 
 std::string GameEngine::dateLabel() const {
-    static const char* months[] = {"May", "Jun", "Jul", "Aug", "Sep", "Oct"};
-    static const int   mdays[]  = {31, 30, 31, 31, 30, 31};
-    int d = 12 + (day_ - 1);   // Day 1 = May 12, 1864
-    int m = 0;
-    while (m < 5 && d > mdays[m]) { d -= mdays[m]; ++m; }
-    return std::string(months[m]) + " " + std::to_string(d) + ", 1864";
+    static const char* months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    static const int   mdays[]  = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    int y = chapter_.startYear, m = chapter_.startMonth - 1;
+    int d = chapter_.startDay + (day_ - 1);     // day 1 is the chapter's start date
+    for (;;) {
+        bool leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+        int len = mdays[m] + (m == 1 && leap ? 1 : 0);
+        if (d <= len) break;
+        d -= len;
+        if (++m == 12) { m = 0; ++y; }
+    }
+    return std::string(months[m]) + " " + std::to_string(d) + ", " + std::to_string(y);
 }
 
 void GameEngine::startGame() {
-    resources_ = Resources{};
+    resources_ = chapter_.start;
     flags_.clear();
     seen_.clear();
     pending_.clear();
@@ -317,7 +385,7 @@ void GameEngine::startGame() {
     gameOverReason_.clear();
     endingTitle_.clear();
     endingBody_.clear();
-    footer_ = "Laporte, May 1864.";
+    footer_ = chapter_.startFooter;
     mode_ = GameMode::TRAVEL;
     arriveAtStop(false);
 }
@@ -327,7 +395,7 @@ void GameEngine::arriveAtStop(bool rollTrailEvent) {
     currentEvent_ = nullptr;
     const bool last = routeIndex_ + 1 == route_.size();
 
-    if (rollTrailEvent && !last && (int)(nextRand() % 100) < TRAIL_EVENT_CHANCE) {
+    if (rollTrailEvent && !last && (int)(nextRand() % 100) < chapter_.trailChance) {
         std::vector<const Event*> pool;
         for (const auto& ev : events_)
             if (ev.kind == "trail" && !seen_.count(ev.id) && eventEligible(ev)) pool.push_back(&ev);
@@ -362,8 +430,8 @@ void GameEngine::advanceQueue() {
 void GameEngine::advanceDays(int n) {
     if (n <= 0) return;
     day_ += n;
-    resources_.food -= FOOD_PER_DAY * n;
-    if (resources_.food < 25) resources_.health -= 3 * n;   // hunger wears people down
+    resources_.food -= chapter_.foodPerDay * n;
+    if (resources_.food < 25) resources_.health -= chapter_.hungerHealth * n;   // hunger wears people down
 }
 
 void GameEngine::travel() {
@@ -378,10 +446,10 @@ void GameEngine::travelTo(const std::string& nextLocId) {
 
     size_t idx = (size_t)std::distance(route_.begin(), it);
     int miles = std::abs(locations_[idx].milesFromStart - locations_[routeIndex_].milesFromStart);
-    int days  = std::max(1, (miles + 4) / 5);
+    int days  = std::max(1, (miles + chapter_.milesPerDay - 1) / chapter_.milesPerDay);
 
     advanceDays(days);
-    resources_.horseCondition -= 2 * days;
+    resources_.horseCondition -= chapter_.horseWear * days;
     resources_.morale         -= 1;
     clampResources();
     if (mode_ == GameMode::GAME_OVER) return;
@@ -413,13 +481,14 @@ std::string GameEngine::deltaSummary(const Resources& b) const {
         out += (after > before ? " +" : " -");
         out += std::to_string(std::abs(after - before));
     };
-    add("Food", b.food, resources_.food);
-    add("Ammo", b.ammunition, resources_.ammunition);
-    add("Medicine", b.medicine, resources_.medicine);
-    add("Trade goods", b.tradeGoods, resources_.tradeGoods);
-    add("Horses", b.horseCondition, resources_.horseCondition);
-    add("Morale", b.morale, resources_.morale);
-    add("Health", b.health, resources_.health);
+    const Chapter& c = chapter_;
+    add(c.nameFood.c_str(), b.food, resources_.food);
+    add(c.nameAmmo.c_str(), b.ammunition, resources_.ammunition);
+    add(c.nameMedicine.c_str(), b.medicine, resources_.medicine);
+    add(c.nameTrade.c_str(), b.tradeGoods, resources_.tradeGoods);
+    add(c.nameHorses.c_str(), b.horseCondition, resources_.horseCondition);
+    add(c.nameMorale.c_str(), b.morale, resources_.morale);
+    add(c.nameHealth.c_str(), b.health, resources_.health);
     return out;
 }
 
@@ -454,7 +523,9 @@ void GameEngine::chooseOption(int index) {
         }
         const TradeOffer& t = currentTrades_[index];
         if (resources_.tradeGoods + t.tradeGoodsDelta < 0) {
-            footer_ = "Not enough trade goods.";
+            std::string nt = chapter_.nameTrade;
+            if (!nt.empty()) nt[0] = (char)std::tolower((unsigned char)nt[0]);
+            footer_ = "Not enough " + nt + ".";
             return;
         }
         applyDeltas(t.foodDelta, t.ammunitionDelta, t.medicineDelta, t.tradeGoodsDelta,
@@ -469,17 +540,17 @@ void GameEngine::chooseOption(int index) {
         if (index == 0) {                                  // rest
             advanceDays(1);
             applyDeltas(0, 0, 0, 0, +8, +3, +8, 0, 0, 0);
-            resultText_ = "A day of rest. The horses graze, the wagon gets mended, and nobody has to be anywhere.";
+            resultText_ = chapter_.campRest;
         } else if (index == 1) {                           // hunt
-            if (resources_.ammunition < HUNT_AMMO) { footer_ = "Not enough ammunition."; return; }
+            if (resources_.ammunition < chapter_.huntAmmo) { footer_ = "Not enough " + chapter_.nameAmmo + "."; return; }
             advanceDays(1);
-            resources_.ammunition -= HUNT_AMMO;
-            if ((int)(nextRand() % 100) < HUNT_SUCCESS) {
-                resources_.food += 16; resources_.morale += 2;
-                resultText_ = "Quiet work and a steady hand. You carry meat back to camp.";
+            resources_.ammunition -= chapter_.huntAmmo;
+            if ((int)(nextRand() % 100) < chapter_.huntSuccess) {
+                resources_.food += chapter_.huntFood; resources_.morale += 2;
+                resultText_ = chapter_.huntGood;
             } else {
                 resources_.food += 3; resources_.morale -= 2;
-                resultText_ = "The game kept its distance all day. You return with little but sore feet.";
+                resultText_ = chapter_.huntBad;
             }
         } else if (index == 3) {
             closeCamp();
@@ -488,7 +559,7 @@ void GameEngine::chooseOption(int index) {
             return;
         }
         resultTitle_ = "Camp";
-        resultImage_ = "art/night_camp.gif";
+        resultImage_ = chapter_.campImage;
         clampResources();
         std::string d = deltaSummary(before);
         if (!d.empty()) resultText_ += "\n" + d;
@@ -520,7 +591,7 @@ void GameEngine::closeCamp() {
 }
 
 void GameEngine::evaluateReputation() {
-    if (resources_.repMason >= 5 && resources_.repFriday >= 5)
+    if (chapter_.contradiction && resources_.repMason >= 5 && resources_.repFriday >= 5)
         flags_.insert("moral_contradiction");
 }
 
@@ -533,20 +604,20 @@ void GameEngine::clampResources() {
     resources_.morale        = std::max(0, std::min(100, resources_.morale));
     resources_.health        = std::max(0, std::min(100, resources_.health));
     if (mode_ == GameMode::GAME_OVER || mode_ == GameMode::VICTORY) return;
-    const char* why = nullptr;
-    if      (resources_.food == 0)           why = "The food ran out miles from anyone who could spare more. Your household can go no farther.";
-    else if (resources_.health == 0)         why = "Sickness and exhaustion finished what the road started. Your household can go no farther.";
-    else if (resources_.horseCondition == 0) why = "The horses gave out on the road. Without them the wagon, and the journey, ends here.";
-    else if (resources_.morale == 0)         why = "Nobody has the heart for another mile. Your household turns back toward Laporte.";
+    const std::string* why = nullptr;
+    if      (resources_.food == 0)           why = &chapter_.whyFood;
+    else if (resources_.health == 0)         why = &chapter_.whyHealth;
+    else if (resources_.horseCondition == 0) why = &chapter_.whyHorses;
+    else if (resources_.morale == 0)         why = &chapter_.whyMorale;
     if (why) {
         mode_ = GameMode::GAME_OVER;
-        gameOverReason_ = why;
+        gameOverReason_ = *why;
         footer_ = "Your household can go no farther.";
     }
 }
 
-std::string GameEngine::repLabel(int v, const std::string& npc) const {
-    if (npc == "Mason") {
+std::string GameEngine::repLabel(int v, bool third) const {
+    if (third) {
         if (v >= 12) return "Trusted";
         if (v >= 5)  return "Useful";
         if (v >= 0)  return "Watching";
@@ -563,6 +634,19 @@ std::string GameEngine::repLabel(int v, const std::string& npc) const {
 void GameEngine::finishJourney() {
     mode_ = GameMode::VICTORY;
     std::string t, b;
+
+    if (!chapter_.endings.empty()) {       // a chapter's own endings
+        for (const auto& e : chapter_.endings)
+            if (flagExpr(e.when)) { t = e.title; b = e.body; break; }
+        if (t.empty()) { t = chapter_.endings.back().title; b = chapter_.endings.back().body; }
+        for (const auto& c : chapter_.codas)
+            if (flagExpr(c.when)) b += " " + c.body;
+        if (!chapter_.history.empty()) b += " " + chapter_.history;
+        endingTitle_ = t;
+        endingBody_  = b;
+        footer_ = "Journey complete.";
+        return;
+    }
 
     if (hasFlag("map_true")) {
         t = "A Map With Names";
@@ -623,15 +707,15 @@ Snapshot GameEngine::snapshot() const {
     }
 
     s.footer = footer_;
-    s.reputationSummaryJanis  = repLabel(resources_.repJanis,  "Janis");
-    s.reputationSummaryFriday = repLabel(resources_.repFriday, "Friday");
-    s.reputationSummaryMason  = repLabel(resources_.repMason,  "Mason");
+    s.reputationSummaryJanis  = repLabel(resources_.repJanis,  false);
+    s.reputationSummaryFriday = repLabel(resources_.repFriday, false);
+    s.reputationSummaryMason  = repLabel(resources_.repMason,  true);
 
     switch (mode_) {
     case GameMode::TITLE:
-        s.headline = "Poudre Trail";
-        s.body = "Cache la Poudre valley, May 1864. The river is rising, the army is coming, and every map is a promise to someone. Who draws it when the water falls?";
-        s.imagePath = "art/title.gif";
+        s.headline = chapter_.title;
+        s.body = chapter_.intro;
+        s.imagePath = chapter_.titleImage;
         s.optionLabels = {"Start Journey", "Load Save"};
         break;
     case GameMode::TRAVEL:
@@ -641,8 +725,8 @@ Snapshot GameEngine::snapshot() const {
         break;
     case GameMode::CAMP:
         s.headline = "Camp";
-        s.body = "Resting restores health, horses and spirits, but costs a day of food. Hunting costs 3 ammunition and a day, and may find game.";
-        s.imagePath = "art/night_camp.gif";
+        s.body = chapter_.campBody;
+        s.imagePath = chapter_.campImage;
         s.optionLabels = {"Rest a day", "Hunt (3 ammo)", "Load saved game", "Back"};
         break;
     case GameMode::EVENT:
@@ -660,21 +744,21 @@ Snapshot GameEngine::snapshot() const {
         s.optionLabels = {"Continue"};
         break;
     case GameMode::TRADE:
-        s.headline = "Trading Post";
-        s.body = "Supplies and favors are priced differently in each place. Spend carefully.";
+        s.headline = chapter_.tradeTitle;
+        s.body = chapter_.tradeBody;
         for (const auto& t : currentTrades_) s.optionLabels.push_back(t.label);
         s.optionLabels.push_back("Leave trading post");
         break;
     case GameMode::GAME_OVER:
-        s.headline = "Journey Lost";
+        s.headline = chapter_.lostTitle;
         s.body = gameOverReason_;
-        s.imagePath = "art/night_camp.gif";
+        s.imagePath = chapter_.lostImage;
         s.optionLabels = {"Restart", "Load Save"};
         break;
     case GameMode::VICTORY:
         s.headline = endingTitle_;
         s.body = endingBody_;
-        s.imagePath = "art/fort_collins.gif";
+        s.imagePath = chapter_.victoryImage;
         s.optionLabels = {"Restart", "Load Save"};
         break;
     }
@@ -684,6 +768,7 @@ Snapshot GameEngine::snapshot() const {
 std::string GameEngine::serializeSave() const {
     std::ostringstream o;
     o << "ver=2\n";
+    o << "chapter="        << chapter_.id              << "\n";
     o << "food="           << resources_.food          << "\n";
     o << "ammunition="     << resources_.ammunition    << "\n";
     o << "medicine="       << resources_.medicine      << "\n";
