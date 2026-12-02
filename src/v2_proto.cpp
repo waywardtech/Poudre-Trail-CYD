@@ -163,6 +163,40 @@ static Patch smoke = {V2_SMOKE_X, V2_SMOKE_Y, V2_SMOKE_W, V2_SMOKE_H, nullptr, n
 static Patch win   = {V2_WINDOW_X, V2_WINDOW_Y, V2_WINDOW_W, V2_WINDOW_H, nullptr, nullptr};
 static Patch* patches[] = {&sky, &smoke, &win};
 
+// Falling snow (brief 24's storm) is drawn by code: it covers the whole frame, far
+// too big for a patch, which keeps two copies of the painting behind it. Instead
+// each flake falls along one of SNOW_LANES fixed, wind-blown paths, and renderRows
+// keeps only the finished pixels along those paths, plus one bit per pixel saying
+// the overlay (text, rules) drew there. A flake is erased by putting those pixels
+// back. 80 lanes x 240 rows cost about 40 KB, held only while it snows.
+static constexpr int SNOW_LANES = 80;
+static constexpr int SNOW_SLOPE_Q8 = -110;   // the wind: -0.43 px across per row down (from the upper right)
+static uint16_t* snowFin = nullptr;          // [lane * H + y], panel byte order
+static uint8_t* snowText = nullptr;          // [lane * (H / 8) + y / 8], bit y % 8: overlay pixel
+static int16_t laneX0[SNOW_LANES];
+static uint8_t lanePh[SNOW_LANES];
+static const int8_t SNOW_WOB[32] = {0, 0, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 0,
+                                    0, 0, -1, -1, -1, -2, -2, -2, -2, -2, -2, -2, -1, -1, -1, 0};
+static inline int snowX(int lane, int y) {
+    return laneX0[lane] + ((y * SNOW_SLOPE_Q8) >> 8) + SNOW_WOB[((y >> 2) + lanePh[lane]) & 31];
+}
+struct Flake { int16_t y, lastY; uint8_t lane, spd, len, lastLen, alpha; };   // y in 1/16 px
+static constexpr int N_FLAKES = 360;
+static Flake flakes[N_FLAKES];
+static int textTop = H;           // loops and snow stop above the reading text
+static bool snowShown = true;     // false on screens that keep the scene behind them still (household)
+
+// The flake's pixel at row y over the lane's finished pixel (panel order in, native
+// out), or -1 where it must not be drawn: off screen, under the text, on the overlay.
+static int32_t flakePixel(const Flake& f, int y) {
+    if (y < 0 || y >= H || y >= textTop) return -1;
+    int x = snowX(f.lane, y);
+    if (x < 0 || x >= W) return -1;
+    if (snowText[f.lane * (H / 8) + y / 8] & (1 << (y & 7))) return -1;
+    uint8_t a = (uint8_t)(f.alpha * (255 - scrimAlpha(y)) / 255);
+    return blend565(__builtin_bswap16(snowFin[f.lane * H + y]), 0xF7BE, a);
+}
+
 static uint16_t stripColorAt(uint16_t x, uint16_t y) { return strip->readPixel(x, y); }
 
 // Blend a rectangle of the strip (which holds rows sy.. in panel byte order).
@@ -243,7 +277,32 @@ static uint32_t renderRows(int y0, int y1) {
             darkenRow(row, W, scrimAlpha(sy + r));
             for (int x = 0; x < W; ++x) row[x] = __builtin_bswap16(row[x]);   // sprite order
         }
+        if (snowFin)        // the darkened painting along each snow lane, before the overlay
+            for (int r = 0; r < rows; ++r)
+                for (int l = 0; l < SNOW_LANES; ++l) {
+                    int x = snowX(l, sy + r);
+                    if (x >= 0 && x < W) snowFin[l * H + sy + r] = img[r * W + x];
+                }
         drawOpsInto(sy, rows);
+        if (snowFin)        // what was finally pushed there, and whether the overlay drew it
+            for (int r = 0; r < rows; ++r)
+                for (int l = 0; l < SNOW_LANES; ++l) {
+                    int yy = sy + r, x = snowX(l, yy);
+                    if (x < 0 || x >= W) continue;
+                    uint16_t v = img[r * W + x];
+                    uint8_t& bits = snowText[l * (H / 8) + yy / 8];
+                    if (v != snowFin[l * H + yy]) bits |= (uint8_t)(1 << (yy & 7));
+                    else bits &= (uint8_t)~(1 << (yy & 7));
+                    snowFin[l * H + yy] = v;
+                }
+        if (snowFin && snowShown && !splashOn)   // the flakes where they are now, so a re-render or a shot keeps them
+            for (const Flake& f : flakes)
+                for (int i = 0; i < f.lastLen; ++i) {
+                    int y = f.lastY + i;
+                    if (y < sy || y >= sy + rows) continue;
+                    int32_t c = flakePixel(f, y);
+                    if (c >= 0) img[(y - sy) * W + snowX(f.lane, y)] = __builtin_bswap16((uint16_t)c);
+                }
         if (loopsOn)
             for (Patch* p : patches)
                 for (int r = 0; r < rows; ++r) {
@@ -261,7 +320,6 @@ static uint32_t renderRows(int y0, int y1) {
 }
 
 // --- Loops -----------------------------------------------------------------
-static int textTop = H;           // loops stop above the reading text
 static uint16_t compose[64 * 64];
 
 struct Sprite { int frames = 0, w = 0, h = 0; std::vector<uint8_t> data; };
@@ -374,6 +432,73 @@ static void drawWindow(uint32_t frame) {
     for (int i = 0; i < win.w * win.h; ++i)
         compose[i] = blend565(win.px[i], 0xFE8F, (uint8_t)(glow * 170));
     pushClipped(win, win.x, win.y, win.w, win.h);
+}
+
+// --- Snow --------------------------------------------------------------------
+// Near flakes are two pixels long, bright and fast; far ones one pixel, dim and slow.
+// Each frame erases every flake (the lane's finished pixels), then draws them all
+// moved on, so flakes that cross on a pixel cannot leave a mark. Flakes stay off
+// the overlay's pixels and stop above the reading text, as the loops do.
+static bool snowWanted = false;      // the scene asks for snow (brief 24)
+static int snowForce = -1;           // serial "snow on|off|auto": 1, 0, -1
+
+static void respawnFlake(Flake& f, bool anywhere) {
+    bool nearF = random(100) < 30;
+    f.lane = random(SNOW_LANES);
+    f.len = nearF ? (random(3) ? 2 : 3) : 1;
+    f.alpha = nearF ? random(200, 241) : random(110, 180);
+    f.spd = nearF ? random(30, 46) : random(14, 26);
+    f.y = (int16_t)((anywhere ? random(-40, H) : random(-40, 0)) * 16);
+}
+
+// Hold the lanes while it snows, free them when it stops. Returns true when the
+// state changed, so the caller renders the whole screen (which fills the lanes).
+static bool setSnow(bool on) {
+    if (on == (snowFin != nullptr)) return false;
+    if (!on) {
+        free(snowFin); free(snowText); snowFin = nullptr; snowText = nullptr;
+        return true;
+    }
+    snowFin = (uint16_t*)malloc(SNOW_LANES * H * 2);
+    snowText = (uint8_t*)calloc(SNOW_LANES * (H / 8), 1);
+    if (!snowFin || !snowText) {
+        free(snowFin); free(snowText); snowFin = nullptr; snowText = nullptr;
+        Serial.printf("[V2] no memory for snow (heap %u, max block %u)\n",
+                      (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+        return false;
+    }
+    // Lanes start across the width plus the wind's drift, so the whole frame is covered.
+    const int drift = (-SNOW_SLOPE_Q8 * H) >> 8;
+    for (int l = 0; l < SNOW_LANES; ++l) {
+        laneX0[l] = (int16_t)((l * (W + drift)) / SNOW_LANES + random(0, (W + drift) / SNOW_LANES));
+        lanePh[l] = (uint8_t)random(32);
+    }
+    for (Flake& f : flakes) { respawnFlake(f, true); f.lastY = -1000; f.lastLen = 0; }
+    Serial.printf("[V2] snow on: heap %u, max block %u\n", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+    return true;
+}
+
+static void drawSnow() {
+    if (!snowFin) return;
+    T->startWrite();
+    for (Flake& f : flakes)              // erase: put the finished pixels back
+        for (int i = 0; i < f.lastLen; ++i) {
+            int y = f.lastY + i;
+            if (y < 0 || y >= H) continue;
+            int x = snowX(f.lane, y);
+            if (x >= 0 && x < W) T->drawPixel(x, y, __builtin_bswap16(snowFin[f.lane * H + y]));
+        }
+    for (Flake& f : flakes) {
+        f.y += f.spd;
+        if ((f.y >> 4) >= H) respawnFlake(f, false);
+        int y0 = f.y >> 4;
+        f.lastY = (int16_t)y0; f.lastLen = f.len;
+        for (int i = 0; i < f.len; ++i) {
+            int32_t c = flakePixel(f, y0 + i);
+            if (c >= 0) T->drawPixel(snowX(f.lane, y0 + i), y0 + i, (uint16_t)c);
+        }
+    }
+    T->endWrite();
 }
 
 // --- Text ------------------------------------------------------------------
@@ -533,11 +658,14 @@ static String sceneForStop(const std::string& id) {
 
 // An image field is either a v1 art path ("art/janis.png", mapped below) or
 // "v2:SLUG|FALLBACK": the new painting if it is on the card, else an existing one.
+// wantedSlug keeps the painting asked for, so its weather shows even over a fallback.
+static String wantedSlug;
 static String sceneForImage(const std::string& img) {
     if (img.rfind("v2:", 0) == 0) {
         String v = img.c_str() + 3;
         int bar = v.indexOf('|');
         String want = bar < 0 ? v : v.substring(0, bar), fallback = bar < 0 ? String() : v.substring(bar + 1);
+        wantedSlug = want;
         if (!fallback.length() || SD.exists("/v2/scenes/" + want + ".raw")) return want;
         return fallback;
     }
@@ -555,6 +683,7 @@ static String sceneForImage(const std::string& img) {
 }
 
 static String sceneFor(const Snapshot& s) {
+    wantedSlug = "";
     if (s.mode == GameMode::TITLE) return "01-cover";
     String slug;
     if (s.mode == GameMode::TRAVEL || s.mode == GameMode::TRADE) {
@@ -571,7 +700,9 @@ static String sceneFor(const Snapshot& s) {
 }
 
 static bool openScene(const String& slug) {
-    if (slug == sceneSlug && bgFile) return false;
+    snowWanted = wantedSlug == "24-p-cache";       // brief 24: the snowstorm at the cache
+    bool snowChanged = setSnow(snowForce >= 0 ? snowForce == 1 : snowWanted);
+    if (slug == sceneSlug && bgFile && !snowChanged) return false;
     if (bgFile) bgFile.close();
     sceneSlug = slug;
     String path = "/v2/scenes/" + slug + ".raw";
@@ -907,6 +1038,7 @@ static void show(Screen s) {
     uint32_t t0 = millis();
     int oldTop = dirtyTop();
     screen = s;
+    snowShown = s != S_HOUSEHOLD;
     bool newScene = openScene(screen == S_HOUSEHOLD ? sceneSlug : sceneFor(snap));
     buildScreen();
     int top = min(oldTop, dirtyTop());
@@ -1486,6 +1618,15 @@ static void handleCommand(String c) {
         Serial.println("\nEND");
     } else if (c == "state") printState();
     else if (c.startsWith("splash ")) showSplashForTest(c.substring(7).toInt());   // 0-4: checking .. lost
+    else if (c.startsWith("snow ")) {           // snow on | off | auto (auto: brief 24 only)
+        String v = c.substring(5);
+        snowForce = v == "on" ? 1 : v == "off" ? 0 : -1;
+        if (setSnow(snowForce >= 0 ? snowForce == 1 : snowWanted) && !mapVisible && !splashOn) {
+            lastTopKey = "";
+            renderRows(0, H);
+        }
+        Serial.printf("[V2] snow %s, heap=%u\n", snowFin ? "falling" : "off", (unsigned)ESP.getFreeHeap());
+    }
     else if (c.startsWith("put ")) {
         // put PATH SIZE, then exactly SIZE raw bytes: write a file to the card
         // (content updates without taking the card out). Replies "PUT OK n" or "PUT FAIL".
@@ -1723,6 +1864,7 @@ void run(TFT_eSPI& tft, GameEngine& game) {
             drawSmoke(frame);
             drawWindow(frame);
         }
+        if (!splashOn && snowFin && snowShown && !mapVisible) drawSnow();
         busyUs += micros() - f0; ++frames;
 
         while (Serial.available()) {
