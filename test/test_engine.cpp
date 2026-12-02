@@ -250,6 +250,36 @@ static void test_determinism() {
     CHECK(play(5) == play(5));
 }
 
+static void test_outcome_clarity() {
+    printf("\n[12] the outcome says what a choice did: supplies, standing, time, remembered\n");
+    GameEngine g;
+    g.startGame();
+    g.chooseOption(0);                       // buy flour: food +10, trade -1, Janis +4
+    Snapshot s = g.snapshot();
+    CHECK(s.mode == GameMode::RESULT);
+    CHECK(contains(s.outcomeSupplies, "Food +10"));
+    CHECK(contains(s.outcomeStanding, "Janis +4"));
+    CHECK(s.outcomeTime.empty());
+    CHECK(!s.outcomeRemembered);                          // no chapter lists it
+    // A chapter that lists a flag: the choice that sets it (and not every choice does) is remembered.
+    GameEngine h;
+    CHECK(h.loadChapter("id = test\nremembered = asked_janis, met_janis\n"));
+    h.startGame();
+    h.chooseOption(1);                       // sets met_janis (every choice does) and asked_janis (only this one)
+    CHECK(h.snapshot().outcomeRemembered);
+    GameEngine k;
+    CHECK(k.loadChapter("id = test\nremembered = met_janis\n"));
+    k.startGame();
+    k.chooseOption(0);                       // met_janis comes with every choice: the scene's, not the choice's
+    CHECK(!k.snapshot().outcomeRemembered);
+    // After a journey the next screen says what the road cost.
+    clearQueue(g);
+    g.travel();
+    CHECK(contains(g.snapshot().travelNote, "on the road"));
+    g.chooseOption(0);
+    CHECK(g.snapshot().travelNote.empty());
+}
+
 int main() {
     test_world_and_start();
     test_result_flow();
@@ -262,6 +292,7 @@ int main() {
     test_contradiction();
     test_finale_gating();
     test_determinism();
+    test_outcome_clarity();
     printf("\n%d passed, %d failed\n", passed, failed);
     return failed ? 1 : 0;
 }

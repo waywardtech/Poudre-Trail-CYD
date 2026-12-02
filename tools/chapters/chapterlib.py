@@ -24,7 +24,33 @@ def _write_csv(path, header, rows):
     open(path, "w", encoding="utf-8", newline="").write(buf.getvalue())
 
 
+CHAPTER_MODULES = ["prologue", "interlude", "colona", "road", "high_water", "postlog"]
+
+
+def referenced_flags():
+    """Every flag that something reads, in any chapter: event conditions, endings and
+    codas. The engine marks a choice "remembered" when it sets one of these (flags
+    carry forward, so a Prologue choice can be read by the Postlog)."""
+    import importlib, re
+    names = set()
+    def take(expr):
+        for atom in re.split(r"[&|!,\s]+", expr or ""):
+            if atom:
+                names.add(atom)
+    for m in CHAPTER_MODULES:
+        mod = importlib.import_module(m)
+        for ev in mod.EVENTS:
+            take(ev[5])
+        for k, v in mod.CHAPTER.items():
+            if k.startswith("ending") or k.startswith("coda"):
+                take(str(v).split("|")[0])
+    return names
+
+
 def write_chapter(folder, generator, chapter, locations, events, trades):
+    chapter = dict(chapter)
+    set_here = {f for ev in events for c in ev[7] for f in c[11].split(",") if f}
+    chapter["remembered"] = ", ".join(sorted(set_here & referenced_flags()))
     out = os.path.join(ROOT, "data", folder)
     os.makedirs(os.path.join(out, "events"), exist_ok=True)
     _write_csv(os.path.join(out, "locations.csv"),

@@ -273,6 +273,7 @@ bool GameEngine::loadChapter(const std::string& text, std::string* err) {
     str("title_image", c.titleImage); str("camp_image", c.campImage);
     str("victory_image", c.victoryImage); str("lost_image", c.lostImage);
     str("history", c.history);
+    { std::string r; str("remembered", r); for (const std::string& f : splitStr(r, ',')) if (!f.empty()) c.remembered.insert(f); }
     c.milesPerDay = std::max(1, c.milesPerDay);
     c.startMonth  = std::max(1, std::min(12, c.startMonth));
     c.startDay    = std::max(1, c.startDay);
@@ -387,6 +388,8 @@ void GameEngine::startGame() {
     currentEvent_ = nullptr;
     currentTrades_.clear();
     resultText_.clear();
+    clearOutcome();
+    travelNote_.clear();
     gameOverReason_.clear();
     endingTitle_.clear();
     endingBody_.clear();
@@ -453,10 +456,15 @@ void GameEngine::travelTo(const std::string& nextLocId) {
     int miles = std::abs(locations_[idx].milesFromStart - locations_[routeIndex_].milesFromStart);
     int days  = std::max(1, (miles + chapter_.milesPerDay - 1) / chapter_.milesPerDay);
 
+    Resources before = resources_;
     advanceDays(days);
     resources_.horseCondition -= chapter_.horseWear * days;
     resources_.morale         -= 1;
     clampResources();
+    {
+        std::string d = diffText(before, resources_, true, false);
+        travelNote_ = std::to_string(days) + (days == 1 ? " day" : " days") + " on the road" + (d.empty() ? "" : ": " + d);
+    }
     if (mode_ == GameMode::GAME_OVER) return;
 
     routeIndex_ = idx;
@@ -497,7 +505,44 @@ std::string GameEngine::deltaSummary(const Resources& b) const {
     return out;
 }
 
+// "Food -20, Goods +3" between two states: supplies, standings, or both. A standing
+// that crosses into a new label says so: "Friday +5, now Open".
+std::string GameEngine::diffText(const Resources& a, const Resources& b, bool supplies, bool standing) const {
+    std::string out;
+    auto add = [&](const std::string& name, int before, int after, const std::string& label) {
+        if (before == after) return;
+        if (!out.empty()) out += standing && !supplies ? "; " : ", ";
+        out += name + (after > before ? " +" : " -") + std::to_string(std::abs(after - before));
+        if (!label.empty()) out += ", now " + label;
+    };
+    const Chapter& c = chapter_;
+    if (supplies) {
+        add(c.nameFood, a.food, b.food, ""); add(c.nameAmmo, a.ammunition, b.ammunition, "");
+        add(c.nameMedicine, a.medicine, b.medicine, ""); add(c.nameTrade, a.tradeGoods, b.tradeGoods, "");
+        add(c.nameHorses, a.horseCondition, b.horseCondition, ""); add(c.nameMorale, a.morale, b.morale, "");
+        add(c.nameHealth, a.health, b.health, "");
+    }
+    if (standing) {
+        auto lab = [&](int x, int y, bool third) { std::string l = repLabel(y, third); return l != repLabel(x, third) ? l : std::string(); };
+        add(c.repA, a.repJanis, b.repJanis, lab(a.repJanis, b.repJanis, false));
+        add(c.repB, a.repFriday, b.repFriday, lab(a.repFriday, b.repFriday, false));
+        add(c.repC, a.repMason, b.repMason, lab(a.repMason, b.repMason, true));
+    }
+    return out;
+}
+
+// How long a choice took, in words: "A day passes", "3 weeks pass", "About 6 months pass".
+static std::string timePhrase(int days) {
+    if (days <= 0) return "";
+    if (days == 1) return "A day passes";
+    if (days < 14) return std::to_string(days) + " days pass";
+    if (days < 60) return std::to_string((days + 3) / 7) + " weeks pass";
+    if (days < 700) return "About " + std::to_string((int)(days / 30.44 + 0.5)) + " months pass";
+    return "About " + std::to_string((int)(days / 365.25 + 0.5)) + " years pass";
+}
+
 void GameEngine::chooseOption(int index) {
+    travelNote_.clear();
     if (mode_ == GameMode::EVENT) {
         if (!currentEvent_ || index < 0 || (size_t)index >= currentEvent_->choices.size()) return;
         const Choice& c = currentEvent_->choices[index];
@@ -505,10 +550,26 @@ void GameEngine::chooseOption(int index) {
         applyDeltas(c.foodDelta, c.ammunitionDelta, c.medicineDelta, c.tradeGoodsDelta,
                     c.horseConditionDelta, c.moraleDelta, c.healthDelta,
                     c.repJanisDelta, c.repFridayDelta, c.repMasonDelta);
-        if (chapter_.homeDays > 0 && c.daysDelta >= chapter_.homeDays) day_ += c.daysDelta;   // time at home
+        Resources chosen = resources_;              // the choice's own effect, before the days pass
+        const bool home = chapter_.homeDays > 0 && c.daysDelta >= chapter_.homeDays;
+        if (home) day_ += c.daysDelta;              // time at home
         else advanceDays(c.daysDelta);
-        for (const std::string& f : splitStr(c.setFlag, ','))
-            if (!f.empty()) flags_.insert(f);
+        // Remembered: a flag something later reads, that this choice sets and the event's
+        // other choices do not (a flag every choice sets is the scene's, not the choice's).
+        clearOutcome();
+        for (const std::string& f : splitStr(c.setFlag, ',')) {
+            if (f.empty()) continue;
+            if (chapter_.remembered.count(f) && !flags_.count(f)) {
+                bool everyChoice = true;
+                for (const Choice& o : currentEvent_->choices) {
+                    bool has = false;
+                    for (const std::string& g : splitStr(o.setFlag, ',')) if (g == f) has = true;
+                    if (!has) { everyChoice = false; break; }
+                }
+                if (!everyChoice) outRemembered_ = true;
+            }
+            flags_.insert(f);
+        }
         seen_.insert(currentEvent_->id);
         resultTitle_ = currentEvent_->title;
         resultImage_ = currentEvent_->imagePath;
@@ -518,6 +579,20 @@ void GameEngine::chooseOption(int index) {
         resultText_ = c.resultText.empty() ? "The road goes on." : c.resultText;
         std::string d = deltaSummary(before);
         if (!d.empty()) resultText_ += "\n" + d;
+        {
+            Resources shown = chosen;               // clamped as the game will clamp it
+            shown.food = std::max(0, shown.food); shown.ammunition = std::max(0, shown.ammunition);
+            shown.medicine = std::max(0, shown.medicine); shown.tradeGoods = std::max(0, shown.tradeGoods);
+            shown.horseCondition = std::max(0, std::min(100, shown.horseCondition));
+            shown.morale = std::max(0, std::min(100, shown.morale)); shown.health = std::max(0, std::min(100, shown.health));
+            outSupplies_ = diffText(before, shown, true, false);
+            outStanding_ = diffText(before, resources_, false, true);
+            outTime_ = timePhrase(c.daysDelta);
+            if (!home && c.daysDelta > 0) {
+                std::string eaten = diffText(shown, resources_, true, false);
+                if (!eaten.empty()) outTime_ += ": " + eaten;
+            }
+        }
         if (mode_ != GameMode::GAME_OVER) { mode_ = GameMode::RESULT; footer_ = "Tap Continue."; }
     } else if (mode_ == GameMode::RESULT) {
         advanceQueue();
@@ -569,6 +644,9 @@ void GameEngine::chooseOption(int index) {
         clampResources();
         std::string d = deltaSummary(before);
         if (!d.empty()) resultText_ += "\n" + d;
+        clearOutcome();
+        outSupplies_ = d;
+        outTime_ = timePhrase(1);
         if (mode_ != GameMode::GAME_OVER) { mode_ = GameMode::RESULT; footer_ = "Tap Continue."; }
     }
 }
@@ -582,12 +660,14 @@ void GameEngine::openTrade() {
         return;
     }
     currentTrades_ = it->second;
+    travelNote_.clear();
     mode_ = GameMode::TRADE;
     footer_ = "Choose a trade.";
 }
 
 void GameEngine::openCamp() {
     if (mode_ != GameMode::TRAVEL) return;
+    travelNote_.clear();
     mode_ = GameMode::CAMP;
     footer_ = "Camp.";
 }
@@ -713,6 +793,8 @@ Snapshot GameEngine::snapshot() const {
     }
 
     s.footer = footer_;
+    s.outcomeSupplies = outSupplies_; s.outcomeStanding = outStanding_; s.outcomeTime = outTime_;
+    s.outcomeRemembered = outRemembered_; s.travelNote = travelNote_;
     s.reputationSummaryJanis  = repLabel(resources_.repJanis,  false);
     s.reputationSummaryFriday = repLabel(resources_.repFriday, false);
     s.reputationSummaryMason  = repLabel(resources_.repMason,  true);

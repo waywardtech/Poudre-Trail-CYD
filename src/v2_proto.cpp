@@ -787,6 +787,9 @@ static String choiceNote() {
         if (snap.footer != "Camp.") return snap.footer.c_str();
         return String(G->chapter().nameFood.c_str()) + " " + String(r.food) + ", " + lower(G->chapter().nameAmmo) + " " +
                String(r.ammunition) + ", " + lower(G->chapter().nameHealth) + " " + String(r.health) + "%.";
+    case GameMode::TRAVEL:
+        if (!snap.travelNote.empty()) return String(snap.travelNote.c_str()) + ".";
+        return "";
     default: return "";
     }
 }
@@ -910,6 +913,14 @@ static void buildScreen() {
         int ty = ly - 12 - (int)title.size() * LH_TITLE;
         for (size_t i = 0; i < title.size(); ++i) opText(FONT_TITLE, title[i], M, ty + i * LH_TITLE, C_WHITE);
         textTop = ty - 2;
+        if (!snap.travelNote.empty()) {  // what the road just cost
+            auto tn = wrap(FONT_LABEL, upper(String(snap.travelNote.c_str())), textW);
+            if (tn.size() > 2) tn.resize(2);
+            int ny = ty - 8 - (int)tn.size() * 14;
+            for (size_t i = 0; i < tn.size(); ++i) opText(FONT_LABEL, tn[i], M, ny + i * 14, C_TEXT);
+            textTop = ny - 2;
+            scrim.top = ny - 26; scrim.ramp = ny - 4; scrim.a1 = 0.55f;   // dark enough to read over sky
+        }
         hits.push_back({0, 40, W, H - 40, A_READ, 0, false});
         return;
     }
@@ -919,12 +930,24 @@ static void buildScreen() {
         const uint8_t* bodyFont = outcome ? FONT_QUOTE : FONT_BODY;
         const int lh = outcome ? LH_QUOTE : LH_BODY;
         String body = snap.body.c_str();
-        std::vector<String> deltas;      // the engine adds "Food +10, Trade goods -1" on its own line
+        // What the choice did, under the story: supplies, standing, time, and whether
+        // something later will remember it. The engine also appends a one-line summary
+        // to the text (for v1); that line is taken off and replaced by these.
+        std::vector<String> deltas;
+        int brightFrom = -1;             // index of the "remembered" line, drawn brighter
         int nl = body.lastIndexOf('\n');
-        if (outcome && nl > 0 && (body.indexOf('+', nl) > 0 || body.indexOf('-', nl) > 0)) {
+        bool summaryLine = outcome && nl > 0 && (body.indexOf('+', nl) > 0 || body.indexOf('-', nl) > 0);
+        bool structured = outcome && (snap.outcomeSupplies.size() || snap.outcomeStanding.size() ||
+                                      snap.outcomeTime.size() || snap.outcomeRemembered);
+        if (structured) {
+            for (const std::string* part : {&snap.outcomeSupplies, &snap.outcomeStanding, &snap.outcomeTime})
+                if (!part->empty())
+                    for (const String& l : wrap(FONT_LABEL, upper(String(part->c_str())), textW)) deltas.push_back(l);
+            if (snap.outcomeRemembered) { brightFrom = deltas.size(); deltas.push_back("THIS WILL BE REMEMBERED"); }
+        } else if (summaryLine) {
             deltas = wrap(FONT_LABEL, upper(body.substring(nl + 1)), textW);
-            body = body.substring(0, nl);
         }
+        if (summaryLine) body = body.substring(0, nl);
         if (snap.mode == GameMode::TITLE && hasEarlierChapters())
             body = "The Cache la Poudre, 1836 to 1878. Begin as a boy on his father's trapping party in 1836; "
                    "staking a claim in 1844; founding Colona in 1858; on the stage road in 1861; "
@@ -941,7 +964,8 @@ static void buildScreen() {
         for (int i = 0; i < n; ++i) opText(bodyFont, lines[first + i], M, by + i * lh, outcome ? C_WHITE : C_TEXT);
         if (page + 1 >= pages)           // the changes show with the last page of the story
             for (size_t i = 0; i < deltas.size(); ++i)
-                opText(FONT_LABEL, deltas[i], M, actionTop - 8 - deltaH + 4 + i * 15, C_DIM);
+                opText(FONT_LABEL, deltas[i], M, actionTop - 8 - deltaH + 4 + i * 15,
+                       (int)i == brightFrom ? C_WHITE : C_DIM);
         int top = by;
         if (!outcome) {
             top = by - titleH;

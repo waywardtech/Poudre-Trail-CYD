@@ -98,6 +98,12 @@ struct Snapshot {
     std::string reputationSummaryJanis;
     std::string reputationSummaryFriday;
     std::string reputationSummaryMason;
+    // What the last choice did, for the outcome screen (empty when nothing changed):
+    std::string outcomeSupplies;   // the choice's own costs and gains: "Food -20, Goods +3"
+    std::string outcomeStanding;   // "Friday +5, now Open; Janis -2"
+    std::string outcomeTime;       // "3 days pass; Food -9" or "About 6 months pass"
+    bool outcomeRemembered = false;   // it set something a later scene, chapter or ending reads
+    std::string travelNote;        // after a journey, until the next choice: "4 days on the road: Food -16, Oxen -8"
 };
 
 // A chapter is one journey. Its world (stops, events, trades) comes from the CSVs;
@@ -136,6 +142,7 @@ struct Chapter {
     std::vector<ChapterEnding> endings;  // first match wins; none = the built-in 1864 endings
     std::vector<ChapterEnding> codas;    // every match adds its body to the ending
     std::string history;                 // added last
+    std::set<std::string> remembered;    // flags something later reads (chapter.txt "remembered = a, b")
 };
 
 class GameEngine {
@@ -221,6 +228,10 @@ private:
     std::vector<TradeOffer> currentTrades_;
     std::string footer_;
     std::string resultTitle_, resultText_, resultImage_;
+    std::string outSupplies_, outStanding_, outTime_, travelNote_;
+    bool outRemembered_ = false;
+    void clearOutcome() { outSupplies_.clear(); outStanding_.clear(); outTime_.clear(); outRemembered_ = false; }
+    std::string diffText(const Resources& a, const Resources& b, bool supplies, bool standing) const;
     std::string gameOverReason_;
     std::string endingTitle_, endingBody_;
     uint32_t rng_ = 0x9E3779B9u;
