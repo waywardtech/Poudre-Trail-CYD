@@ -61,7 +61,7 @@ CHAPTER = {
     "coda1": "learned_sign1&learned_sign2 | Baptiste says you read sign like someone who was raised to it. From him, that is the highest praise there is.",
     "coda2": "asked_leave | You think often about the family at the beaver meadow, and the girl who laughed at your Arapaho.",
     "coda3": "met_friday_boy | And there is the Arapaho boy with the English name, Friday, who said he would go home to his people one day. You believe him.",
-    "coda4": "saw_missionaries | You will remember the two missionary wives at the rendezvous for the rest of your life, mostly the way the whole camp went quiet when they walked by.",
+    "coda4": "sat_for_painter | Years later someone shows you a print of a painting of the rendezvous. You look for a boy beside a pack of plews, and think you find him.",
     "coda5": "killed_bear | The bear's claws hang around your neck. Baptiste says they make you look like a fool. You keep them anyway.",
     "history": "History: Antoine Janis was born in Missouri in 1824 and may have first come to the Cache la Poudre with his father in 1836. The story that a trapping party with his father buried its powder on the south bank comes from Janis himself, told to Abner Loomis; the river's name was already in use by 1835. Janis came back to stake a claim on the river in June 1844.",
 }
@@ -184,9 +184,9 @@ EVENTS = [
 
     # ---- Green River Rendezvous --------------------------------------------
     ("p_rendezvous", "green_river", "Rendezvous", IMG["rendezvous"], "story", "",
-     "The Green River valley is full of people: trappers come in from every range, hundreds of lodges of Shoshone and others, the fur company's caravan with its bales and kegs, horse races, gambling, drinking, and news a year old. And this year, something no one here has seen before: two missionary wives from the East, in bonnets.",
+     "The Green River valley is full of people: trappers come in from every range, hundreds of lodges of Shoshone and others, the fur company's caravan with its bales and kegs, horse races, gambling, drinking, and news a year old. And something no one here has seen before: a young painter from Baltimore, come out with Tom Fitzpatrick's caravan in the pay of a Scottish captain, sketching everyone who will sit still.",
      [ch("Go straight to the company's tent", "The clerk opens two of your packs and grades every plew. Beaver is down again this year, he says. It is always down this year.", father=1),
-      ch("Watch the missionary women", "The whole camp goes quiet when they walk by. Mrs. Whitman smiles at you, and you forget your own name.", spirits=6, flags="saw_missionaries"),
+      ch("Sit for the painter", "Mr. Miller draws you in a few quick lines, a boy beside a pack of plews, and turns the page so you can see. You did not know you looked like that.", spirits=6, flags="sat_for_painter"),
       ch("Watch the races", "You bet a plew on a Shoshone horse and win three.", plews=2, spirits=4)]),
     ("p_friday", "green_river", "A Boy With an English Name", IMG["rendezvous"], "story", "",
      "Among the company men's camp there is an Arapaho boy about your age who speaks English better than you do. Tom Fitzpatrick found him lost on the Cimarron five years ago, the men say, and calls him Friday, and sent him to school in St. Louis. He asks where you trapped. When you say the river with the powder, he goes quiet. 'That is my people's country,' he says.",

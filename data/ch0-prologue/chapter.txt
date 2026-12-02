@@ -54,6 +54,6 @@ ending4 =  | The First Season | You survived your first season, which is more th
 coda1 = learned_sign1&learned_sign2 | Baptiste says you read sign like someone who was raised to it. From him, that is the highest praise there is.
 coda2 = asked_leave | You think often about the family at the beaver meadow, and the girl who laughed at your Arapaho.
 coda3 = met_friday_boy | And there is the Arapaho boy with the English name, Friday, who said he would go home to his people one day. You believe him.
-coda4 = saw_missionaries | You will remember the two missionary wives at the rendezvous for the rest of your life, mostly the way the whole camp went quiet when they walked by.
+coda4 = sat_for_painter | Years later someone shows you a print of a painting of the rendezvous. You look for a boy beside a pack of plews, and think you find him.
 coda5 = killed_bear | The bear's claws hang around your neck. Baptiste says they make you look like a fool. You keep them anyway.
 history = History: Antoine Janis was born in Missouri in 1824 and may have first come to the Cache la Poudre with his father in 1836. The story that a trapping party with his father buried its powder on the south bank comes from Janis himself, told to Abner Loomis; the river's name was already in use by 1835. Janis came back to stake a claim on the river in June 1844.

@@ -26,7 +26,8 @@ The rule of the game: **the player may stand beside history, but may not rewrite
 | 1824–25 | William Ashley's party crosses the region; one account says it made a cache on the river. | T | Prologue |
 | 1835 | Col. Henry Dodge's expedition journal records "the mouth of the Cache de La Poudre", so the name already exists. | R | Prologue (note) |
 | 1836 | Antoine, about 12, may travel with his father's party along the Poudre toward the Green River. The family's story says a party with his father cached its powder on the south bank, in what is now Pleasant Valley. | R (possible), T (cache) | Prologue |
-| 1836 | Green River rendezvous, July 6–18. Narcissa Whitman and Eliza Spalding arrive with the fur company caravan, the first white women known to attend. | R | Prologue |
+| 1836 | Green River rendezvous, July 6–18. Narcissa Whitman and Eliza Spalding arrive with the fur company caravan, the first white women known to attend. | R | (not used: the Prologue's rendezvous is 1837) |
+| 1837 | Rendezvous at Horse Creek on the Green River. Tom Fitzpatrick's American Fur Company caravan arrives about July 18 with William Drummond Stewart and the Baltimore painter Alfred Jacob Miller, who stays about three weeks and sketches the camp: the only artist known to have painted a rendezvous from life. | R | Prologue |
 | 1838–40 | Beaver prices collapse as silk replaces fur in hats. The rendezvous system ends in 1840. | R | Prologue (coda) |
 | 1844 | June 1: Janis stakes a squatter's claim on the river bottom just west of present Laporte. He works with his brother Nicholas as scout and interpreter out of Fort Laramie. | R | Interlude |
 | 1846 | At Fort Laramie, Janis marries First Elk Woman (later Mary), born about 1821, Oglala Lakota. Her brother Swift Bird gives her in marriage. One local source names Red Cloud as her uncle (unconfirmed). | R | Interlude |
@@ -193,7 +194,7 @@ Each chapter lists its stops, what the record says, what the player does, the ev
 
 **What the record gives us.**
 - Janis's father is said to have worked for Ashley's Rocky Mountain Fur Company and led French trappers and American Fur Company men toward the Green River in 1836. Young Antoine "may have" come along. The naming of the river on that trip is "possible but not established": Dodge's journal already used the name in 1835. Abner Loomis later wrote down Janis's own story: a party including his father cached its powder on the south bank, in what is now Pleasant Valley.
-- The 1836 rendezvous was on the Green River, July 6–18, where two missionary women astonished the camp.
+- The 1837 rendezvous was at Horse Creek on the Green River. Fitzpatrick's caravan brought Stewart and the painter Alfred Jacob Miller, whose sketches are the only pictures of a rendezvous made there. (The missionary wives Narcissa Whitman and Eliza Spalding came through in 1836, a year before our rendezvous, so the Prologue does not show them.)
 - Trapping: traps set at the water's edge in shallow water, the chain anchored to a stake or a dead branch so the beaver drowns; castoreum (scent from beaver glands) on a twig above the trap as bait; skins dried on willow hoops and scraped. Most beaver were taken in the fall and spring hunts; in deep winter the streams froze and men "holed up". Caches were jug- or bell-shaped pits in dry, secure ground, hidden carefully; a cache seen being dug was a cache lost.
 - By 1840 the trade was finished: silk hats, trapped-out streams, prices down to a dollar or two a pound.
 
@@ -233,7 +234,7 @@ New resources: plews (pelts), traps, powder (lb), lead, castoreum, horses, healt
 | `p_spring_hunt` | Spring | Prime fur, high water. The father wants one more week; the old engagé says the snowmelt is coming. | One more week (plews; flood risk). Raise traps now (safe). |
 | `p_recover_cache` | Spring | Returning to the cache. Depending on `p_cache`: intact, wet and spoiled, or robbed. | Dig. If robbed: follow the tracks (risk), accept the loss, or trade for powder at a cost. |
 | `p_pack_out` | Spring | Pressing the plews into packs for the horses. Some are poor; mixing them in might pass. | Pack honestly. Hide poor plews in the middle (money now; reputation at rendezvous). |
-| `p_rendezvous` | Summer | The Green River rendezvous: trade, whiskey, horse races, the missionaries' wives, and talk that beaver is falling. Antoine hears of an Arapaho boy raised by Fitzpatrick who has gone home to his people. | Sell to the company at its prices. Hold out. Spend on drink (the father's choice, if he lives). Watch the two missionary women, and remember. |
+| `p_rendezvous` | Summer | The Green River rendezvous: trade, whiskey, horse races, the painter Alfred Jacob Miller sketching the camp, and talk that beaver is falling. Antoine hears of an Arapaho boy raised by Fitzpatrick who has gone home to his people. | Sell to the company at its prices. Hold out. Spend on drink (the father's choice, if he lives). Sit for the painter. |
 | `p_coda` | Summer | The father: "Next year the price will be worse." The boy looks back east toward the river with the powder in its name. | Ends the chapter. Sets the name of the river in the player's journal. |
 
 **Flags forward.** `cache_kept` (the cache found intact), `knew_arapaho_girl`, `learned_sign` (skill level), `father_lived`, `honest_packs`, `heard_of_friday`.
@@ -325,9 +326,9 @@ An optional quest that opens once the player has some standing with Friday's ban
 
 **Paintings for the side quest.** The camp circle at the Council Tree; inside an Arapaho lodge (reviewed); the council beneath the tree; women gathering chokecherries and plums by the river; the snakebite recovery in a lodge at night, with a storyteller; the buffalo hunt and butchering; horse races on the bottoms; Janis's store counter with emigrants and a Lakota family; the farewell as the bands break camp.
 
-**Paintings.** Colona's cabins and the Arapaho camp together (the town as a mixed place, not a white one); the ferry crossing with wagons; Janis's store interior in 1859; the Council Tree council; freight wagons on the Cherokee Trail; a gold-camp street.
 **Built (2026-12-02).** Playable as `data/ch2-colona/`, generated by `tools/chapters/colona.py`. Seven stops from October 20, 1858 to November 1861: the South Platte (the contract, meeting Janis's party), Colona (where to put the town, Friday's council, grass, the hard winter), Denver City (the busted spring of 1859, whiskey freight, Greeley in June 1859), the ferry (Little Willow's crossing, a stolen horse, claim jumpers, the 1860 town company), Janis's store (five counter scenes), the Council Tree, and Laporte (the Fort Wise treaty, the first county election). 33 story events and 7 trail events, four endings (`Whiskey Freight`, `The Word Kept`, `A Name on the Plat`, `Colona`). The gathering is in the chapter as eleven scenes at the Council Tree, from the invitation to breaking camp; it opens only with `willow_trust` or `kept_faith_arapaho`, and otherwise the household sees the camps from the road. As section 8 requires, the stories and the snakebite treatment are left untold in the text until Arapaho advisers review them, and the Offerings Lodge is seen only as preparations. A chapter setting, `home_days`, lets a choice of 20 days or more pass at home without eating the wagon's food. Balance is gentle: freighting, trust and standing are the stakes, and only careless crossings, cholera or giving away everything can end it early.
 
+**Paintings.** Colona's cabins and the Arapaho camp together (the town as a mixed place, not a white one); the ferry crossing with wagons; Janis's store interior in 1859; the Council Tree council; freight wagons on the Cherokee Trail; a gold-camp street.
 
 ### Part Two: *The Road* (1860–1862)
 
@@ -500,6 +501,8 @@ The river's name and the fur trade
 - [Rocky Mountain rendezvous, Wikipedia](https://www.wikipedia.org/wiki/Trapper%27s_rendezvous)
 - [Eliza Hart Spalding, Wikipedia](https://www.wikipedia.org/wiki/Eliza_Spalding)
 - [HistoryLink: the Whitman–Spalding party](https://historylink.org/file/9700)
+- [Alfred Jacob Miller's 1837 trip to rendezvous](https://alfredjacobmiller.com/explore/trip-to-rendezvous/)
+- [WyoHistory: the Wyoming paintings of Alfred Jacob Miller](https://www.wyohistory.org/encyclopedia/artist-and-fur-trade-wyoming-paintings-alfred-jacob-miller)
 - [Mountain men, Bighorn Canyon NRA, NPS](https://www.nps.gov/bica/learn/historyculture/mountain-men.htm)
 
 Friday and the Arapaho
