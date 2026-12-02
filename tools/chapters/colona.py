@@ -8,7 +8,8 @@ The player is a freighting household from Missouri (fictional) with two wagons o
 flour and tools for the gold camps. They meet Antoine Janis's party on the South
 Platte, help found Colona on the Cache la Poudre, haul to Denver City in the rush,
 work Janis's store, and, if the Arapaho trust them, are guests at the summer
-gathering at the Council Tree. The chapter ends with Larimer County in November 1861.
+gathering at the Council Tree. The chapter ends in spring 1861 with the news of the
+Fort Wise treaty; the county election of November 1861 is in Part Two (road.py).
 
 The side quest is optional: it opens only if the household earned `willow_trust` or
 `kept_faith_arapaho` before reaching the Council Tree. Arapaho stories and medicine
@@ -87,14 +88,14 @@ CHAPTER = {
     "ending1": "hauled_whiskey | Whiskey Freight | Whiskey paid for your wagons twice over, and you saw where it went: into the gold camps, and into the Arapaho camps, where it did what it always does. Colona stands. Your share of it was bought with that freight, and you know it.",
     "ending2": "kept_faith_arapaho&promised_friday | The Word Kept | Friday asked you to remember what you saw at the tree, and you promised. In Colona that kind of promise is not a small thing: the town stands on land the treaties left to the Arapaho, and it stands because its people keep their word. Whether the territory will keep it is another matter.",
     "ending3": "town_share | A Name on the Plat | Your name is on the town company's plat, between Janis's and a man from Denver you have never met. Lots, streets, a county seat. The Arapaho camp is not on the plat at all.",
-    "ending4": " | Colona | You came for the gold camps and stayed on the Cache la Poudre, freighting, trading, and learning who your neighbours were. Colona is Laporte now, and the county seat of Larimer County. The road is coming.",
+    "ending4": " | Colona | You came for the gold camps and stayed on the Cache la Poudre, freighting, trading, and learning who your neighbours were. Colona is Laporte now, with a town company and a plat. The road is coming.",
     "coda1": f"{GUEST} | You were a guest at the gathering beneath the great cottonwood. You will remember it long after the tree is the only thing left there.",
     "coda2": "owed_the_camp | You owe your life to a family at the Council Tree, and you know their names. That is a debt the territory has no ledger for.",
     "coda3": "store_hand | You worked Janis's counter: you know what a robe is worth, what a sack of flour is worth in a late winter, and what credit means to kin.",
     "coda4": "told_greeley_true | Horace Greeley printed what you told him, more or less. People in New York now know the valley has a river in it.",
     "coda5": "willow_trust | Little Willow still laughs at the way you say her family's names. You have stopped minding.",
     "coda6": "claim_at_cache | Janis once showed you a dry bench above the river and said his father buried powder there when he was a boy. He did not say why he had staked his claim around it. He didn't have to.",
-    "history": "History: Antoine Janis's party of French and French-Canadian traders, with their Lakota, Arapaho and Cheyenne wives and about 150 lodges of Arapaho, settled on the Cache la Poudre in 1858 or 1859 and platted a town called Colona; Janis built his cabin store there in 1859. Horace Greeley reached Denver in June 1859. The Laporte Townsite Company was organized in 1860. In February 1861 the Fort Wise treaty ceded most of the Cheyenne and Arapaho lands of 1851; Friday's northern Arapaho refused to go south. In November 1861 Laporte became the seat of the new Larimer County.",
+    "history": "History: Antoine Janis's party of French and French-Canadian traders, with their Lakota, Arapaho and Cheyenne wives and about 150 lodges of Arapaho, settled on the Cache la Poudre in 1858 or 1859 and platted a town called Colona; Janis built his cabin store there in 1859. Horace Greeley reached Denver in June 1859. The Laporte Townsite Company was organized in 1860. In February 1861 the Fort Wise treaty ceded most of the Cheyenne and Arapaho lands of 1851; Friday's northern Arapaho refused to go south.",
 }
 
 LOCATIONS = [
@@ -105,7 +106,7 @@ LOCATIONS = [
     ("the_ferry", "The Ferry", "The crossing at Colona in summer, with the river high and a ferry where the ford used to be. The Cherokee Trail's wagons wait their turn.", 170, False, IMG["ferry"], 34, 48),
     ("janis_store", "Janis's Store", "Antoine Janis's log cabin on the south side of the river: a grocery and a saloon, a counter, shelves to the roof, and robes stacked in the back.", 172, True, IMG["store"], 31, 45),
     ("council_tree", "The Council Tree", "The great cottonwood where Boxelder Creek meets the Cache la Poudre. In summer the bands come together here.", 182, False, IMG["council"], 40, 64),
-    ("laporte", "Laporte", "Colona has a new name, a townsite company, and, from November 1861, a county to be the seat of.", 190, False, IMG["colona"], 32, 46),
+    ("laporte", "Laporte", "Colona has a new name, Laporte, a townsite company, and lots for sale. News from the rest of the territory comes up the road.", 190, False, IMG["colona"], 32, 46),
 ]
 
 EVENTS = [
@@ -215,8 +216,8 @@ EVENTS = [
     # ---- The Council Tree (main) ----------------------------------------------
     ("c1_passing", "council_tree", "From the Road", IMG["council"], "story", "!willow_trust&!kept_faith_arapaho",
      "From the road you can see the camps around the great cottonwood: hundreds of lodges, horse herds on the bottoms, smoke rising from the fires. Arapaho, Cheyenne, Lakota visitors. Nobody has asked you to stop. You realize that, in all your time on the river, you have never given anyone reason to.",
-     [c("Drive on to Laporte", "The gathering goes on behind you, as it always has.", spirits=-2, days=490),
-      c("Stop at the edge of the camp and ask for Janis", "Janis comes out, looks at you, and is polite. He does not invite you in.", janis=1, days=490)]),
+     [c("Drive on to Laporte", "The gathering goes on behind you, as it always has.", spirits=-2, days=255),
+      c("Stop at the edge of the camp and ask for Janis", "Janis comes out, looks at you, and is polite. He does not invite you in.", janis=1, days=255)]),
 
     # ---- Side quest: the gathering at the Council Tree -------------------------
     ("g_invitation", "council_tree", "An Invitation", IMG["willow"], "story", "willow_trust|kept_faith_arapaho",
@@ -266,8 +267,8 @@ EVENTS = [
       c("Join the hand game", "You guess wrong every time. Your side loses gloriously, and pays in tobacco.", goods=-1, spirits=8, friday=2)]),
     ("g_farewell", "council_tree", "Breaking Camp", IMG["farewell"], "story", GUEST,
      "In the end the lodges come down, the poles are tied to the horses, and the bands go their ways: the Cheyenne south, the Lakota north, Friday's people out onto the plains. Friday rides over to your wagons. 'The treaty men will come,' he says. 'When they ask what this valley is, and whose, remember what you saw here.'",
-     [c("Promise him you will", "He nods, and rides after his people. You stand there a long time.", friday=4, flags="promised_friday", days=462),
-      c("Say you will try", "'Try, then,' he says. It sounds like more than it is.", friday=1, days=462)]),
+     [c("Promise him you will", "He nods, and rides after his people. You stand there a long time.", friday=4, flags="promised_friday", days=230),
+      c("Say you will try", "'Try, then,' he says. It sounds like more than it is.", friday=1, days=230)]),
 
     # ---- Laporte -------------------------------------------------------------------
     ("c1_fort_wise", "laporte", "The Treaty on the Arkansas", IMG["friday"], "story", "",
@@ -275,11 +276,6 @@ EVENTS = [
      [c("Go and tell Friday what you have heard", "He has heard. 'The men who signed did not speak for us,' he says. 'We will see whether that matters to Washington.' It will not.", friday=3, days=2),
       c("Say nothing; it is not your business", "In Laporte some people celebrate. You don't.", spirits=-3, days=2),
       c("Ask Janis what it means for Colona", "'It means the town company is happy,' he says, 'and my wife is not.'", janis=2, days=2)]),
-    ("c1_county_seat", "laporte", "Larimer County", IMG["colona"], "story", "",
-     "November 1861. The territorial legislature makes a new county, Larimer, and Laporte is its seat. There is a vote for county officers. The men vote. The women don't. Friday's people, whose country it is, are not asked. Neither are the Lakota and Arapaho wives of half the founders of the town.",
-     [c("Vote, and say out loud who is missing", "Some men laugh. Janis doesn't. He says it is the first true thing he has heard all day.", town=-2, janis=3, friday=2, flags="said_who_missing"),
-      c("Vote, and go home", "Your name is on the roll of the first election in Larimer County.", town=3),
-      c("Don't vote", "It changes nothing, and you know it, and you don't anyway.", spirits=-2)]),
 
     # ---- Trail events -----------------------------------------------------------------
     ("t_c_axle", "", "A Broken Axle", IMG["freight"], "trail", "",

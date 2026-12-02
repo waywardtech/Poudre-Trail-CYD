@@ -1206,7 +1206,7 @@
  {
   "num": "46",
   "slug": "r-julesburg-pony",
-  "chapter": "Part Two, 1860",
+  "chapter": "Part Two, 1861",
   "kind": "Scene · Part Two stop",
   "title": "A rider comes in at Julesburg",
   "use": "Julesburg, the only Pony Express home station in Colorado. Behind the Pony Express events.",
@@ -1279,12 +1279,12 @@
  {
   "num": "48",
   "slug": "r-cody",
-  "chapter": "Part Two, 1860",
+  "chapter": "Part Two, 1861",
   "kind": "Scene · Part Two",
   "title": "A boy named Will Cody",
   "use": "Young Will Cody, a messenger for Russell, Majors & Waddell, who says he rides for the Pony Express. Behind the Cody event.",
   "light": "Evening at the station.",
-  "composition": "A lanky boy of fourteen on a quick horse beside a freight wagon, grinning, telling a story to hostlers who don't quite believe him. The road west behind him.",
+  "composition": "A lanky boy of fifteen on a quick horse beside a freight wagon, grinning, telling a story to hostlers who don't quite believe him. The road west behind him.",
   "loops": [
    "Horse shifting",
    "Lantern"

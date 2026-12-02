@@ -1,0 +1,6 @@
+id,name,summary,milesFromStart,hasTradingPost,image,mapX,mapY
+julesburg,Julesburg,"The stage company's station on the South Platte: a long sod-and-log station, corrals, a store, a blacksmith, and every road on the plains coming together at the ford.",0,true,v2:46-r-julesburg-pony|16-trail,99,74
+fremonts_orchard,Fremont's Orchard,"A grove of cottonwoods on the South Platte that someone once thought looked like an orchard, a stage station, and a road ranch selling everything a traveller could want, and some things nobody should.",105,false,v2:16-trail,90,70
+laporte,Laporte,"Home: Janis's store, the town company's lots, the Arapaho camp along the river, and your own cabin, where the wagons can rest a winter.",175,true,v2:02-laporte,32,46
+laporte_station,The Stage Station,"Laporte in 1862: headquarters of the Overland's Mountain Division, with a station, a blacksmith, corrals and the coaches coming through every day.",177,false,v2:50-r-laporte-station|02-laporte,33,47
+virginia_dale,Virginia Dale,"A green valley in the hills on the road north, where Jack Slade is building a station and has named it for his wife.",205,true,v2:51-r-virginia-dale-1862|08-virginia-dale,52,14

@@ -29,5 +29,11 @@ test_colona: test_colona.cpp ../src/poudre_trail_engine.cpp
 colona: test_colona
 	./test_colona
 
+test_road: test_road.cpp ../src/poudre_trail_engine.cpp
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+road: test_road
+	./test_road
+
 clean:
-	rm -f $(BIN) test_prologue test_interlude test_colona
+	rm -f $(BIN) test_prologue test_interlude test_colona test_road

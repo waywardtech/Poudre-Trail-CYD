@@ -1,7 +1,7 @@
 // Part One, Colona: loads data/ch2-colona/ from disk and plays it.
 //   cd test && make colona          (./test_colona 0 prints a first-choice trace)
 // Checks the calendar against the record (October 1858 start, Greeley in Denver in
-// June 1859, the town company in 1860, the county in November 1861), that the
+// June 1859, the town company in 1860, the Fort Wise news in spring 1861), that the
 // gathering at the Council Tree opens only with the Arapaho's trust, that long
 // stretches at home do not eat the wagon's food, and the chapter's balance.
 #include "poudre_trail_engine.hpp"
@@ -108,7 +108,8 @@ int main(int argc, char** argv) {
     CHECK(d("The Editor").substr(0, 3) == "Jun" && ends(d("The Editor"), "1859"));
     CHECK(ends(d("The Town Company"), "1860"));
     CHECK(ends(d("Behind the Counter"), "1860"));
-    CHECK(d("Larimer County").substr(0, 3) == "Nov" && ends(d("Larimer County"), "1861"));
+    CHECK((d("The Treaty on the Arkansas").substr(0, 3) == "Mar" || d("The Treaty on the Arkansas").substr(0, 3) == "Apr")
+          && ends(d("The Treaty on the Arkansas"), "1861"));   // ends before Part Two opens in late April 1861
 
     std::printf("[3] long stretches at home do not eat the wagon's food\n");
     {

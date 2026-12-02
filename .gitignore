@@ -23,6 +23,7 @@ test/test_engine
 test/test_prologue
 test/test_interlude
 test/test_colona
+test/test_road
 
 # art generator scratch
 tools/_contact.png

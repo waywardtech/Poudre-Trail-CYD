@@ -574,6 +574,7 @@ static const ChapterDef CHAPTERS[] = {
     {"prologue",  "/data/ch0-prologue/",  "1836: Cache la Poudre"},
     {"interlude", "/data/ch1-interlude/", "1844: The Claim"},
     {"colona",    "/data/ch2-colona/",    "1858: Colona"},
+    {"road",      "/data/ch3-road/",      "1861: The Road"},
     {"1864",      "/data/",               "1864: High Water"},
 };
 static const int N_CHAPTERS = sizeof CHAPTERS / sizeof CHAPTERS[0];
@@ -920,10 +921,9 @@ static void buildScreen() {
             body = body.substring(0, nl);
         }
         if (snap.mode == GameMode::TITLE && hasEarlierChapters())
-            body = "The Cache la Poudre, 1836 to 1878. Begin as a boy of twelve on his father's trapping party, "
-                   "the year the river got its name; as a young man staking his claim in 1844; "
-                   "with a freighting household at the founding of Colona in 1858; "
-                   "or in the spring of 1864, when the river rises.";
+            body = "The Cache la Poudre, 1836 to 1878. Begin as a boy on his father's trapping party in 1836; "
+                   "staking a claim in 1844; founding Colona in 1858; on the stage road in 1861; "
+                   "or in 1864, when the river rises.";
         auto lines = wrap(bodyFont, body, textW);
         const int deltaH = deltas.size() * 15 + (deltas.empty() ? 0 : 4);
         const int actionTop = H - 10 - ROW_H;

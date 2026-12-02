@@ -1,0 +1,9 @@
+locationId,label,foodDelta,ammoDelta,medicineDelta,tradeDelta,horseDelta,moraleDelta,healthDelta,repJanisDelta,repFridayDelta,repMasonDelta,resultText
+julesburg,"Flour and bacon at station prices (+50 food, -4 goods)",50,0,0,-4,0,0,0,0,0,0,"Freighted six hundred miles from the Missouri, and priced like it."
+julesburg,"A yoke of oxen from an emigrant train (+20 oxen, -4 goods)",0,0,0,-4,20,0,0,0,0,0,The emigrants have mules now and want cash.
+julesburg,"Powder and lead (+15 ammo, -2 goods)",0,15,0,-2,0,0,0,0,0,0,From the station store.
+laporte,"Flour, bacon and coffee at Janis's (+50 food, -3 goods)",50,0,0,-3,0,2,0,0,0,0,"Janis's prices, which are fair, mostly."
+laporte,"Medicine from the shelf (+1 medicine, -2 goods)",0,0,1,-2,0,0,0,0,0,0,Quinine and a bottle of something brown.
+laporte,"Cloth and kettles for the camp (+3 Friday, -3 goods)",0,0,0,-3,0,0,0,0,3,0,Gifts that will be remembered.
+virginia_dale,"Hay and grain for the oxen (+15 oxen, -3 goods)",0,0,0,-3,15,0,0,0,0,0,"Virginia's hay is the best on the road, and she knows it."
+virginia_dale,"A hot meal and a night indoors (+10 health, +4 spirits, -2 goods)",0,0,0,-2,0,4,10,0,0,0,"Beds, a stove, and somebody else's cooking."
