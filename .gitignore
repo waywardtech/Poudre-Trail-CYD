@@ -25,6 +25,7 @@ test/test_interlude
 test/test_colona
 test/test_road
 test/test_high_water
+test/test_postlog
 
 # art generator scratch
 tools/_contact.png

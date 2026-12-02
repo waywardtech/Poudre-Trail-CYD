@@ -576,6 +576,7 @@ static const ChapterDef CHAPTERS[] = {
     {"colona",    "/data/ch2-colona/",    "1858: Colona"},
     {"road",      "/data/ch3-road/",      "1861: The Road"},
     {"high-water", "/data/ch4-high-water/", "1863: High Water"},
+    {"postlog",   "/data/ch5-postlog/",   "1864: The Door"},
     {"1864",      "/data/",               "1864: High Water"},
 };
 static const int N_CHAPTERS = sizeof CHAPTERS / sizeof CHAPTERS[0];
@@ -600,7 +601,7 @@ static int chapterIndex(const std::string& id) {
 // The last entry is the original 1864 game in /data/ (or built in). It still gives the
 // title screen its world, but Part Three replaces it on the menu when it is on the card.
 static bool hasChapter(int i) {
-    if (i == N_CHAPTERS - 1) return !SD.exists(String(CHAPTERS[N_CHAPTERS - 2].dir) + "chapter.txt");
+    if (i == N_CHAPTERS - 1) return !SD.exists(String(CHAPTERS[chapterIndex("high-water")].dir) + "chapter.txt");
     return SD.exists(String(CHAPTERS[i].dir) + "chapter.txt");
 }
 static bool hasEarlierChapters() {
@@ -927,7 +928,7 @@ static void buildScreen() {
         if (snap.mode == GameMode::TITLE && hasEarlierChapters())
             body = "The Cache la Poudre, 1836 to 1878. Begin as a boy on his father's trapping party in 1836; "
                    "staking a claim in 1844; founding Colona in 1858; on the stage road in 1861; "
-                   "or at Laporte in 1863, the winter before the river rises.";
+                   "at Laporte in 1863, the winter before the river rises; or in 1864, as the door closes.";
         auto lines = wrap(bodyFont, body, textW);
         const int deltaH = deltas.size() * 15 + (deltas.empty() ? 0 : 4);
         const int actionTop = H - 10 - ROW_H;
