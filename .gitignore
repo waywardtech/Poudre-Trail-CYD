@@ -21,6 +21,7 @@ build/
 *.local
 test/test_engine
 test/test_prologue
+test/test_interlude
 
 # art generator scratch
 tools/_contact.png

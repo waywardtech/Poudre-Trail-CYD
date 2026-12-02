@@ -374,7 +374,7 @@ std::string GameEngine::dateLabel() const {
 
 void GameEngine::startGame() {
     resources_ = chapter_.start;
-    flags_.clear();
+    flags_ = carried_;
     seen_.clear();
     pending_.clear();
     routeIndex_ = 0;
@@ -784,6 +784,8 @@ std::string GameEngine::serializeSave() const {
     o << "rng="            << rng_                     << "\n";
     o << "flags=";
     { bool first = true; for (const auto& f : flags_) { o << (first ? "" : ",") << f; first = false; } }
+    o << "\ncarried=";
+    { bool first = true; for (const auto& f : carried_) { o << (first ? "" : ",") << f; first = false; } }
     o << "\nseen=";
     { bool first = true; for (const auto& e : seen_)  { o << (first ? "" : ",") << e; first = false; } }
     o << "\n";
@@ -815,6 +817,9 @@ bool GameEngine::loadSaveText(const std::string& text, std::string* err) {
     seen_.clear();
     if (kv.count("flags"))
         for (const std::string& f : splitStr(kv["flags"], ',')) if (!f.empty()) flags_.insert(f);
+    carried_.clear();
+    if (kv.count("carried"))
+        for (const std::string& f : splitStr(kv["carried"], ',')) if (!f.empty()) carried_.insert(f);
     if (kv.count("seen"))
         for (const std::string& e : splitStr(kv["seen"], ',')) if (!e.empty()) seen_.insert(e);
     if (kvInt(kv, "flag_moral_contradiction", 0) != 0) flags_.insert("moral_contradiction");

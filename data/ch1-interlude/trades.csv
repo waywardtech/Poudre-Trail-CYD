@@ -1,0 +1,6 @@
+locationId,label,foodDelta,ammoDelta,medicineDelta,tradeDelta,horseDelta,moraleDelta,healthDelta,repJanisDelta,repFridayDelta,repMasonDelta,resultText
+fort_laramie,"Powder and lead (+12 powder, -3 robes)",0,12,0,-3,0,0,0,0,0,0,The clerk weighs it out and writes it down.
+fort_laramie,"Flour, coffee and sugar (+15 provisions, -3 robes)",15,0,0,-3,0,2,0,0,0,0,"Coffee at the fort costs a dollar a pint, and it is worth it."
+fort_laramie,"A good horse (+20 horses, -6 robes)",0,0,0,-6,20,0,0,0,0,0,A buckskin with a hard mouth and good legs.
+fort_laramie,"Remedies (+1 remedies, -2 robes)",0,0,1,-2,0,0,0,0,0,0,"Calomel and quinine, and advice for free."
+fort_laramie,"Blue cloth and beads for her family (+3 Oglala, -4 robes)",0,0,0,-4,0,0,0,0,3,0,Her mother approves of the blue.

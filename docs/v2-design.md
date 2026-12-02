@@ -98,7 +98,7 @@ The `v2-proto` build (`src/v2_proto.cpp`) now plays the whole journey in the v2 
 - **SD card.** Copy `data/v2/` to `/v2/`. The 2x and 4x map levels are `data/v2/map/z2.raw` and `z4.raw`, made by `tools/v2/make_map_zoom.py` from the accepted map. Without them the map stays at 1x.
 - **Loops.** Only the Laporte painting has loops (birds, smoke, window); they pass behind the text. The other paintings wait on the artist's painted loops.
 - **Testing over serial.** `t X Y` taps, `d X0 Y0 X1 Y1` drags, `state` lists the screen and its touch targets, and `shot` sends the screen as raw RGB565. `put PATH SIZE` followed by the bytes writes a file to the card without taking it out; `splash N` shows a splash state (0 checking, 1 no card, 2 files missing, 3 ready, 4 removed) until tapped.
-- **Chapters.** The title offers the Prologue (1836, `/data/ch0-prologue/`) when it is on the card, and the 1864 journey (`/data/`, or the built-in story). A chapter's `chapter.txt` sets its calendar, the names of the supplies and standings, its rules (food per day, miles per day, horse wear, hunting) and its endings; without one the engine plays 1864 as before. Saves record their chapter. Images can be `v2:SLUG|FALLBACK`, so a chapter shows its new paintings as they arrive and existing ones until then.
+- **Chapters.** The title offers each chapter on the card: the Prologue (1836, `/data/ch0-prologue/`), the Interlude (1844, `/data/ch1-interlude/`) and the 1864 journey (`/data/`, or the built-in story). A chapter's ending offers the next one, and the flags the player earned carry into it (and are kept in saves). A chapter's `chapter.txt` sets its calendar, the names of the supplies and standings, its rules (food per day, miles per day, horse wear, hunting) and its endings; without one the engine plays 1864 as before. Saves record their chapter. Images can be `v2:SLUG|FALLBACK`, so a chapter shows its new paintings as they arrive and existing ones until then.
 - **SD card splash.** At power-on the game shows a splash painted by code (no card needed) while it checks the card, then goes to the title. If the card is taken out during play the splash comes back ("The SD card was removed") and the game carries on where it was when the card returns. The artist's splash painting and title (brief 65) will replace the coded background.
 
 ## 6. Open questions
@@ -106,4 +106,4 @@ The `v2-proto` build (`src/v2_proto.cpp`) now plays the whole journey in the v2 
 - Which font family reads best on this panel at 11 to 14 px?
 - Raw RGB565 or PNG for backgrounds: card space versus decode time?
 - How many loops per scene before frame rate or memory suffers?
-- Who draws the art (commissioned, hand-drawn, or generated then painted over), and under what licence?
+- Who draws the art, and under what licence? Decided (2026-12-02): generated art is acceptable for v2. The artist logs every tool and reference in `sources.csv`.

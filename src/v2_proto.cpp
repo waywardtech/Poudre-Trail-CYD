@@ -26,6 +26,7 @@
 
 #include <Arduino.h>
 #include <climits>
+#include <set>
 #include <SD.h>
 #include <TFT_eSPI.h>
 #include <vector>
@@ -440,9 +441,17 @@ static String lower(const std::string& s) { String r = s.c_str(); r.toLowerCase(
 static bool is1864() { return G->chapter().id == "1864"; }
 
 // --- Chapters ----------------------------------------------------------------
-// The 1864 journey is the world in /data/ (or built into the firmware); the
-// Prologue is /data/ch0-prologue/ with its chapter.txt.
-static const char* PROLOGUE_DIR = "/data/ch0-prologue/";
+// The 1864 journey is the world in /data/ (or built into the firmware). Earlier
+// chapters each have a folder with its own chapter.txt; the title offers those on the
+// card, and an ending offers the next one, carrying the chapter's flags forward.
+struct ChapterDef { const char* id; const char* dir; const char* label; };
+static const ChapterDef CHAPTERS[] = {
+    {"prologue",  "/data/ch0-prologue/",  "1836: Cache la Poudre"},
+    {"interlude", "/data/ch1-interlude/", "1844: The Claim"},
+    {"1864",      "/data/",               "1864: High Water"},
+};
+static const int N_CHAPTERS = sizeof CHAPTERS / sizeof CHAPTERS[0];
+static const char* chapterDir = "/data/";      // the folder of the chapter being loaded
 
 static std::string readSD(const String& path) {
     File f = SD.open(path);
@@ -456,15 +465,30 @@ static std::string readSD(const String& path) {
     return out;
 }
 
-static bool hasPrologue() { return SD.exists(String(PROLOGUE_DIR) + "chapter.txt"); }
+static int chapterIndex(const std::string& id) {
+    for (int i = 0; i < N_CHAPTERS; ++i) if (id == CHAPTERS[i].id) return i;
+    return N_CHAPTERS - 1;
+}
+static bool hasChapter(int i) {
+    return i == N_CHAPTERS - 1 || SD.exists(String(CHAPTERS[i].dir) + "chapter.txt");
+}
+static bool hasEarlierChapters() {
+    for (int i = 0; i + 1 < N_CHAPTERS; ++i) if (hasChapter(i)) return true;
+    return false;
+}
+static int nextChapter() {                     // the next chapter on the card after this one, or -1
+    for (int i = chapterIndex(G->chapter().id) + 1; i < N_CHAPTERS; ++i) if (hasChapter(i)) return i;
+    return -1;
+}
 
 static bool loadChapterWorld(const std::string& id) {
     bool ok;
     std::string err;
     G->unloadWorld();                       // room for the new one
-    if (id == "prologue") {
-        String d = PROLOGUE_DIR;
-        auto reader = [](const std::string& path) { return readSD(String(PROLOGUE_DIR) + path.c_str()); };
+    if (id != "1864") {
+        chapterDir = CHAPTERS[chapterIndex(id)].dir;
+        String d = chapterDir;
+        auto reader = [](const std::string& path) { return readSD(String(chapterDir) + path.c_str()); };
         ok = G->loadFromText(readSD(d + "locations.csv"), readSD(d + "events.csv"), readSD(d + "trades.csv"), reader, &err) &&
              G->loadChapter(readSD(d + "chapter.txt"), &err);
     } else {
@@ -560,7 +584,7 @@ static bool openScene(const String& slug) {
 
 // --- Options on the choice screen ------------------------------------------
 enum { O_START = -1, O_LOAD = -2, O_TRAVEL = -3, O_TRADE = -4, O_CAMP = -5, O_SAVE = -6, O_MORE = -7,
-       O_START_PROLOGUE = -8, O_START_1864 = -9, O_TITLE = -10 };
+       O_NEXT_CHAPTER = -8, O_TITLE = -10, O_CHAPTER = -20 /* O_CHAPTER - i begins chapter i */ };
 struct Opt { String label; int code; };
 static std::vector<Opt> shownOpts;
 
@@ -568,11 +592,12 @@ static std::vector<Opt> options() {
     std::vector<Opt> o;
     switch (snap.mode) {
     case GameMode::TITLE:
-        if (hasPrologue())
-            o = {{"Begin in 1836: Cache la Poudre", O_START_PROLOGUE}, {"Begin in 1864: High Water", O_START_1864},
-                 {"Load the saved journey", O_LOAD}};
-        else
-            o = {{"Begin the journey", O_START_1864}, {"Load the saved journey", O_LOAD}};
+        if (hasEarlierChapters()) {
+            for (int i = 0; i < N_CHAPTERS; ++i)
+                if (hasChapter(i)) o.push_back({String("Begin in ") + CHAPTERS[i].label, O_CHAPTER - i});
+            o.push_back({"Load the saved journey", O_LOAD});
+        } else
+            o = {{"Begin the journey", O_CHAPTER - (N_CHAPTERS - 1)}, {"Load the saved journey", O_LOAD}};
         break;
     case GameMode::TRAVEL: {
         const auto& r = G->route();
@@ -598,7 +623,8 @@ static std::vector<Opt> options() {
         o = {{"Continue", 0}};
         break;
     case GameMode::VICTORY:
-        if (!is1864()) o = {{"Go on to 1864: High Water", O_START_1864}, {"Play this chapter again", O_START}};
+        if (nextChapter() >= 0)
+            o = {{String("Go on to ") + CHAPTERS[nextChapter()].label, O_NEXT_CHAPTER}, {"Play this chapter again", O_START}};
         else o = {{"Begin a new journey", O_START}};
         o.push_back({"Return to the title", O_TITLE});
         break;
@@ -634,7 +660,7 @@ static void addTopBar() {
     int right = W - M;
     if (snap.mode == GameMode::TITLE) {
         opText(FONT_LABEL, "CACHE LA POUDRE VALLEY", M, y, C_WHITE);
-        opText(FONT_LABEL, hasPrologue() ? "1836" "\xE2\x80\x93" "1878" : "1864", W - M, y, C_DIM, TR_DATUM);
+        opText(FONT_LABEL, hasEarlierChapters() ? "1836" "\xE2\x80\x93" "1878" : "1864", W - M, y, C_DIM, TR_DATUM);
         return;
     }
     if (screen == S_HOUSEHOLD) {
@@ -761,9 +787,10 @@ static void buildScreen() {
             deltas = wrap(FONT_LABEL, upper(body.substring(nl + 1)), textW);
             body = body.substring(0, nl);
         }
-        if (snap.mode == GameMode::TITLE && hasPrologue())
+        if (snap.mode == GameMode::TITLE && hasEarlierChapters())
             body = "The Cache la Poudre, 1836 to 1878. Begin as a boy of twelve on his father's trapping party, "
-                   "the year the river got its name, or in the spring of 1864, when the river rises.";
+                   "the year the river got its name; as a young man staking his claim in 1844; "
+                   "or in the spring of 1864, when the river rises.";
         auto lines = wrap(bodyFont, body, textW);
         const int deltaH = deltas.size() * 15 + (deltas.empty() ? 0 : 4);
         const int actionTop = H - 10 - ROW_H;
@@ -1286,16 +1313,29 @@ static void mapTap(int x, int y) {
 }
 
 // --- Actions -----------------------------------------------------------------
+// Start chapter i, beginning with the flags carried from the one before (or none).
+static void beginChapter(int i, const std::set<std::string>& carry) {
+    if (i < 0 || !loadChapterWorld(CHAPTERS[i].id)) {
+        note = "That chapter is not on the SD card.";
+        show(S_CHOICE);
+        return;
+    }
+    G->setCarriedFlags(carry);
+    G->seed(esp_random());
+    G->startGame();
+    refreshSnapshot();
+    lastTopKey = "";
+    enterMode(true);
+}
+
 static void choose(int code) {
+    if (code <= O_CHAPTER && code > O_CHAPTER - N_CHAPTERS) { beginChapter(O_CHAPTER - code, {}); return; }
     switch (code) {
-    case O_START_PROLOGUE:
-    case O_START_1864:
-        if (!loadChapterWorld(code == O_START_PROLOGUE ? "prologue" : "1864")) {
-            note = "That chapter is not on the SD card.";
-            show(S_CHOICE);
-            break;
-        }
-        // fall through
+    case O_NEXT_CHAPTER: {
+        std::set<std::string> carry = G->flags();     // what this chapter's player did goes forward
+        beginChapter(nextChapter(), carry);
+        break;
+    }
     case O_START:
         G->seed(esp_random());
         G->startGame();
@@ -1305,6 +1345,7 @@ static void choose(int code) {
         break;
     case O_TITLE:
         loadChapterWorld("1864");
+        G->setCarriedFlags({});
         refreshSnapshot();
         show(S_SCENE);
         break;

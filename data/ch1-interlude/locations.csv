@@ -1,0 +1,8 @@
+id,name,summary,milesFromStart,hasTradingPost,image,mapX,mapY
+the_ridge,The Ridge,"A hogback above the river, where the mountains end and the plains begin. Below you, the Cache la Poudre runs through its cottonwoods exactly as you remember it.",0,false,v2:29-i-ridge-1844|04-canyon,24,40
+the_bottom,The River Bottom,"A wide flat of grass and cottonwoods on the river's bend, a few miles below the canyon. Good water, good grass, shelter from the north wind. No one lives here year round. Yet.",8,false,v2:29-i-ridge-1844|17-ford,31,46
+crow_creek,Crow Creek,"A thin creek across the high plains north of the river. Antelope country, and a road for anyone going between the Platte and the mountains.",70,false,v2:16-trail,62,10
+fort_laramie,Fort Laramie,"The American Fur Company's adobe fort where the Laramie River meets the North Platte: whitewashed walls, a blockhouse over the gate, and Lakota lodges on every side. The trade in buffalo robes runs through here, and lately so do the emigrants.",180,true,v2:30-i-fort-laramie|08-virginia-dale,58,1
+oglala_camp,The Oglala Camp,"A camp of Oglala lodges up the Laramie River from the fort: horse herds on the hills, meat on the racks, children everywhere. First Elk Woman's family camps here.",186,false,v2:31-i-first-elk-woman|05-willow,54,2
+the_valley,The Valley Again,"Back on the Cache la Poudre, at the claim, with someone who has never seen it.",366,false,v2:29-i-ridge-1844|17-ford,30,46
+horse_creek,Horse Creek,"The mouth of Horse Creek on the North Platte, September 1851: more people than any of you has ever seen in one place, gathered to make a treaty.",590,false,v2:32-i-horse-creek|06-council-tree,66,1

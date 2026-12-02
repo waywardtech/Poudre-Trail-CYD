@@ -177,6 +177,9 @@ public:
     const std::vector<Location>& route() const { return locations_; }
     size_t routeIndex() const { return routeIndex_; }
     bool hasFlag(const std::string& f) const;
+    const std::set<std::string>& flags() const { return flags_; }
+    // Flags brought in from an earlier chapter: startGame begins with them. Saves keep them.
+    void setCarriedFlags(const std::set<std::string>& f) { carried_ = f; }
 
     std::string serializeSave() const;
     bool loadSaveText(const std::string& text, std::string* errorOut = nullptr);
@@ -210,6 +213,7 @@ private:
     std::vector<Event> events_;
     std::map<std::string, std::vector<TradeOffer>> trades_;
     std::set<std::string> flags_;
+    std::set<std::string> carried_;
     std::set<std::string> seen_;
     std::deque<std::string> pending_;
     const Event* currentEvent_ = nullptr;
