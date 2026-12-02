@@ -1,0 +1,8 @@
+id,name,summary,milesFromStart,hasTradingPost,image,mapX,mapY
+laporte,Laporte,"Antoine Janis's store at the Cache la Poudre ford, where the Overland stage and the army's Camp Collins both stop. Everyone here is passing through someone else's country.",0,true,v2:02-laporte,32,46
+canyon_mouth,Canyon Mouth,Where the river leaves the mountains. Ute and Arapaho families have used these crossings for longer than any ledger has existed.,5,true,v2:04-canyon,14,36
+council_tree,Council Tree,An old cottonwood on a bend of the river. People have met beneath it for as long as the river has bent here.,15,false,v2:06-council-tree,40,64
+camp_collins,Camp Collins,"The cavalry's tents and log buildings on the river bottom below Laporte, the stage road beside them, and Friday's band camped within sight.",25,false,v2:53-r-camp-collins-1862|02-laporte,33,48
+virginia_dale,Virginia Dale,"The Overland home station in the hills, Robert Spotswood's now. Mail and rumour change hands here faster than water.",52,true,v2:08-virginia-dale,52,14
+mason_claim,Mason's Place,"Joseph Mason's claim on the river below Laporte: cattle, a cabin, and a view of the high ground the army is looking for.",80,true,v2:10-mason-claim,66,50
+fort_collins,Fort Collins,"Higher ground above the flood line, by Special Order No. 1. The army is building here what the river took at Laporte. A map is about to become a fact.",82,false,v2:12-fort-collins,86,62

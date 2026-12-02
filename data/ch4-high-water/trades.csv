@@ -1,0 +1,11 @@
+locationId,label,foodDelta,ammoDelta,medicineDelta,tradeDelta,horseDelta,moraleDelta,healthDelta,repJanisDelta,repFridayDelta,repMasonDelta,resultText
+laporte,"Flour and bacon at Janis's (+40 food, -3 goods)",40,0,0,-3,0,0,0,1,0,0,Janis weighs it fair.
+laporte,"Medicine (+1 medicine, -2 goods)",0,0,1,-2,0,0,0,1,0,0,A practical purchase for a worsening road.
+laporte,"Cartridges (+10 ammo, -2 goods)",0,10,0,-2,0,0,0,0,0,0,Janis counts them out twice.
+canyon_mouth,"Dried meat from Willow's family (+24 food, -2 goods)",24,0,0,-2,0,0,0,0,1,0,"A fair exchange, fairly made."
+canyon_mouth,"Willow-bark tea (+8 health, -1 goods)",0,0,0,-1,0,0,8,0,1,0,"Bitter, and it works."
+canyon_mouth,"Hobbles and rawhide rope (+8 oxen, -1 goods)",0,0,0,-1,8,0,0,0,1,0,Good rope. Better advice came with it.
+virginia_dale,"Coffee and jerky (+20 food, +1 spirits, -2 goods)",20,0,0,-2,0,1,0,0,0,0,The station smells like a good decision.
+virginia_dale,"Cartridges (+10 ammo, -2 goods)",0,10,0,-2,0,0,0,0,0,0,Stage traffic turns risk into a price.
+mason_claim,"Feed for the oxen (+12 oxen, -2 goods)",0,0,0,-2,12,0,0,0,0,2,Mason's men remember the bargain.
+mason_claim,"Flour from the sutler's store (+30 food, -3 goods)",30,0,0,-3,0,0,0,0,0,2,His mark is stamped on the sack.

@@ -35,5 +35,11 @@ test_road: test_road.cpp ../src/poudre_trail_engine.cpp
 road: test_road
 	./test_road
 
+test_high_water: test_high_water.cpp ../src/poudre_trail_engine.cpp
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+high_water: test_high_water
+	./test_high_water
+
 clean:
-	rm -f $(BIN) test_prologue test_interlude test_colona test_road
+	rm -f $(BIN) test_prologue test_interlude test_colona test_road test_high_water
