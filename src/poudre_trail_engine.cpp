@@ -193,9 +193,13 @@ bool GameEngine::loadFromText(const std::string& locCsv,
         locs.push_back(loc);
     }
 
-    // events: id,locationId,title,bodyFile,image,kind,requiresFlag, then 14-column choices
+    // events: id,locationId,title,bodyFile,image,kind,requiresFlag, then 14-column choices.
+    // Each row is freed as soon as its event is built, and events are moved, not copied:
+    // on the ESP32 the parsed rows and the finished events do not both fit at once.
+    evs.reserve(evRows.size());
     for (size_t i = 1; i < evRows.size(); ++i) {
-        const auto& r = evRows[i];
+        std::vector<std::string> r;
+        r.swap(evRows[i]);
         if (r.size() < 7) continue;
         Event ev;
         ev.id           = r[0];
@@ -208,12 +212,13 @@ bool GameEngine::loadFromText(const std::string& locCsv,
         if (ev.kind.compare(0, 6, "timed:") == 0) ev.minDay = csvInt(ev.kind.substr(6), 0);
         for (int off = 7; off + CHOICE_COLS <= (int)r.size(); off += CHOICE_COLS) {
             Choice c = parseChoice(r, off);
-            if (!trimStr(c.label).empty()) ev.choices.push_back(c);
+            if (!trimStr(c.label).empty()) ev.choices.push_back(std::move(c));
         }
         if (ev.choices.empty()) continue;
+        std::vector<std::string>().swap(r);        // free the row before reading the body
         if (readBody) ev.body = trimStr(readBody(ev.bodyFile));
         if (ev.body.empty()) ev.body = ev.title;
-        evs.push_back(ev);
+        evs.push_back(std::move(ev));
     }
 
     for (size_t i = 1; i < trRows.size(); ++i) {
@@ -257,7 +262,7 @@ bool GameEngine::loadChapter(const std::string& text, std::string* err) {
     str("name_trade_goods", c.nameTrade); str("name_horses", c.nameHorses);
     str("name_morale", c.nameMorale); str("name_health", c.nameHealth);
     str("rep_a", c.repA); str("rep_b", c.repB); str("rep_c", c.repC);
-    num("food_per_day", c.foodPerDay); num("miles_per_day", c.milesPerDay);
+    num("food_per_day", c.foodPerDay); num("miles_per_day", c.milesPerDay); num("home_days", c.homeDays);
     num("trail_chance", c.trailChance); num("hunger_health", c.hungerHealth); num("horse_wear", c.horseWear);
     num("hunt_ammo", c.huntAmmo); num("hunt_success", c.huntSuccess); num("hunt_food", c.huntFood);
     int contra = c.contradiction ? 1 : 0; num("contradiction", contra); c.contradiction = contra != 0;
@@ -500,7 +505,8 @@ void GameEngine::chooseOption(int index) {
         applyDeltas(c.foodDelta, c.ammunitionDelta, c.medicineDelta, c.tradeGoodsDelta,
                     c.horseConditionDelta, c.moraleDelta, c.healthDelta,
                     c.repJanisDelta, c.repFridayDelta, c.repMasonDelta);
-        advanceDays(c.daysDelta);
+        if (chapter_.homeDays > 0 && c.daysDelta >= chapter_.homeDays) day_ += c.daysDelta;   // time at home
+        else advanceDays(c.daysDelta);
         for (const std::string& f : splitStr(c.setFlag, ','))
             if (!f.empty()) flags_.insert(f);
         seen_.insert(currentEvent_->id);

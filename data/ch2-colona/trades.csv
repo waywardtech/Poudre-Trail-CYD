@@ -1,0 +1,7 @@
+locationId,label,foodDelta,ammoDelta,medicineDelta,tradeDelta,horseDelta,moraleDelta,healthDelta,repJanisDelta,repFridayDelta,repMasonDelta,resultText
+denver_city,"Flour and bacon at gold-camp prices (+60 food, -6 goods)",60,0,0,-6,0,0,0,0,0,0,"You pay what everyone pays, and wince."
+denver_city,"A yoke of oxen from a busted outfit (+20 oxen, -4 goods)",0,0,0,-4,20,0,0,0,0,0,"Good animals, sold cheap by men going home."
+denver_city,"Powder and lead (+15 ammo, -2 goods)",0,15,0,-2,0,0,0,0,0,0,From a store with three walls and a tent.
+janis_store,"Flour, bacon and coffee (+50 food, -3 goods)",50,0,0,-3,0,2,0,0,0,0,"Janis's prices, which are fair, mostly."
+janis_store,"Medicine from the shelf (+1 medicine, -2 goods)",0,0,1,-2,0,0,0,0,0,0,Quinine and a bottle of something brown.
+janis_store,"Cloth and kettles for the camp (+3 Friday, -3 goods)",0,0,0,-3,0,0,0,0,3,0,Gifts that will be remembered.

@@ -116,6 +116,7 @@ struct Chapter {
                 nameHorses = "Horses", nameMorale = "Morale", nameHealth = "Health";
     std::string repA = "Janis", repB = "Friday", repC = "Mason";   // the three standings
     int foodPerDay = 9, milesPerDay = 5, trailChance = 55, hungerHealth = 3, horseWear = 2;
+    int homeDays = 0;      // a choice taking this many days or more passes at home: no food eaten (0 = off)
     int huntAmmo = 3, huntSuccess = 70, huntFood = 16;
     bool contradiction = true;          // the 1864 "both ledgers" flag
     std::string startFooter = "Laporte, May 1864.";

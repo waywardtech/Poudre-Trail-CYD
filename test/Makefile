@@ -23,5 +23,11 @@ test_interlude: test_interlude.cpp ../src/poudre_trail_engine.cpp
 interlude: test_interlude
 	./test_interlude
 
+test_colona: test_colona.cpp ../src/poudre_trail_engine.cpp
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+colona: test_colona
+	./test_colona
+
 clean:
-	rm -f $(BIN) test_prologue test_interlude
+	rm -f $(BIN) test_prologue test_interlude test_colona

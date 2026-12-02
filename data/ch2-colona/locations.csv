@@ -1,0 +1,8 @@
+id,name,summary,milesFromStart,hasTradingPost,image,mapX,mapY
+platte_crossing,The South Platte,"The crossing near the mouth of the Cache la Poudre: wide, shallow, sandy water, cottonwood islands, and the gold road south along the river.",0,false,v2:37-c-freight|16-trail,99,72
+colona,Colona,"A bend of the Cache la Poudre below the canyon: cottonwoods, good grass, a few log cabins rising, and the Arapaho lodges along the river.",40,false,v2:33-c-colona|02-laporte,32,46
+denver_city,Denver City,"Two rival towns of log cabins, tents and wagons on Cherry Creek, full of men who have come six hundred miles for gold and found mostly each other.",105,true,v2:38-c-gold-camp|12-fort-collins,74,99
+the_ferry,The Ferry,"The crossing at Colona in summer, with the river high and a ferry where the ford used to be. The Cherokee Trail's wagons wait their turn.",170,false,v2:34-c-ferry|17-ford,34,48
+janis_store,Janis's Store,"Antoine Janis's log cabin on the south side of the river: a grocery and a saloon, a counter, shelves to the roof, and robes stacked in the back.",172,true,v2:35-c-store|03-janis,31,45
+council_tree,The Council Tree,The great cottonwood where Boxelder Creek meets the Cache la Poudre. In summer the bands come together here.,182,false,v2:36-c-council|06-council-tree,40,64
+laporte,Laporte,"Colona has a new name, a townsite company, and, from November 1861, a county to be the seat of.",190,false,v2:33-c-colona|02-laporte,32,46
