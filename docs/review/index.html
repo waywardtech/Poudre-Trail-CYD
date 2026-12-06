@@ -1,0 +1,135 @@
+<title>Poudre Trail Review Packets</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Libre+Franklin:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column, a museum label sheet; each group is a block with its covering note beneath. */
+:root {
+  --paper: #f7f6f2; --ink: #1d1c1a; --muted: #5f5b55; --rule: #d8d4cc; --surface: #ffffff;
+  --mark: #a8322a;          /* the red the game draws its trail in */
+  --fill: #fff1b8;          /* what the sender still has to fill in */
+  --display: "EB Garamond", Garamond, Georgia, serif;
+  --text: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --paper: #161513; --ink: #ece9e3; --muted: #a39e95; --rule: #34322e; --surface: #1f1e1b; --mark: #e0695e; --fill: #4a3f12; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --paper: #161513; --ink: #ece9e3; --muted: #a39e95; --rule: #34322e; --surface: #1f1e1b; --mark: #e0695e; --fill: #4a3f12; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 400 16px/1.6 var(--text);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 64px; }
+main { max-width: 760px; margin: 0 auto; display: grid; gap: 44px; }
+h1, h2 { font-family: var(--display); font-weight: 500; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(32px, 6vw, 44px); line-height: 1.1; }
+h2 { font-size: 26px; line-height: 1.2; }
+p { margin: 0; max-width: 65ch; }
+.eyebrow, .label { font: 600 11px/1.4 var(--text); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.lede { font-family: var(--display); font-size: 20px; line-height: 1.45; }
+header, section, .group { display: grid; gap: 12px; }
+.group { border-top: 2px solid var(--ink); padding-top: 14px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--muted); }
+.meta a { color: var(--ink); font-weight: 600; }
+.blocks { color: var(--mark); font-weight: 500; }
+ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 65ch; }
+.fill { background: var(--fill); padding: 0 3px; }
+.note { background: var(--surface); border: 1px solid var(--rule); padding: 14px 16px; white-space: pre-wrap; font-size: 15px; line-height: 1.55; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+button { font: 600 12px/1 var(--text); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); background: transparent;
+  border: 1px solid var(--ink); padding: 8px 12px; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+code { font: 13px ui-monospace, Consolas, monospace; }
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 14px; }
+</style>
+
+<main>
+  <header>
+    <div class="eyebrow">Poudre Trail · requests for review · December 6, 2026</div>
+    <h1>Review packets</h1>
+    <p class="lede">Six packets for the people outside the team who should check the story before it is finished, as the story bible asks. Each sets out what we are asking, the people and paintings that concern them, and the full text of every scene they should read.</p>
+  </header>
+
+  <section>
+    <div class="label">Before you send them</div>
+    <ol>
+      <li>In each packet, fill in the two places marked <span class="fill">[in square brackets]</span>: who is writing and how to reach them, and what the project can offer in return (credit, a fee, copies of the game).</li>
+      <li>Find the right person at each office. The packets are addressed to the office; the notes below begin "Dear" for you to complete.</li>
+      <li>Send the Northern Arapaho packet first: the seven paintings of the gathering (39 to 45) cannot be started until it has been reviewed. The Oglala packet is next, for First Elk Woman (31) and the 1878 paintings (62, 63).</li>
+      <li>Attach the PDF, or share the page link. The PDFs are in the repository at <code>docs/review/</code>, made by <code>tools/v2/make_review_packets.py</code>. Run it again if a chapter changes before you send.</li>
+    </ol>
+  </section>
+
+  <div id="groups"></div>
+
+  <footer>The scene text in each packet is taken from the chapter files as they stood on December 6, 2026. The packets leave nothing out on purpose; if a reviewer asks for less, a shorter version can be made.</footer>
+</main>
+
+<script>
+const GROUPS = [
+  { id: "northern-arapaho", title: "Northern Arapaho Tribe", to: "Tribal Historic Preservation Office, Wind River",
+    scenes: 58, paintings: 13, blocks: "Blocks paintings 39 to 45 (the gathering), 55 and 61.",
+    about: "Friday and his band, the gathering at the Council Tree, Little Willow and her family, and the band's removal in 1869",
+    hold: "We will not start the paintings of the gathering at the Council Tree until we have heard from you" },
+  { id: "oglala-lakota", title: "Oglala Sioux Tribe and the Janis family", to: "Tribal Historic Preservation Office, Pine Ridge; Janis descendants",
+    scenes: 25, paintings: 6, blocks: "Blocks paintings 31 (First Elk Woman), 62 and 63.",
+    about: "First Elk Woman, her marriage to Antoine Janis in 1846, the family's life on the Cache la Poudre, and the 1878 order that took them to Pine Ridge",
+    hold: "We will not finish the paintings of First Elk Woman and the family until we have heard from you" },
+  { id: "cheyenne", title: "Cheyenne and Arapaho Tribes, Northern Cheyenne Tribe", to: "With the Sand Creek Massacre National Historic Site",
+    scenes: 21, paintings: 6, blocks: "Reviews the opening of the last chapter (Sand Creek) and paintings 54, 56, 58, 59.",
+    about: "Sand Creek, the Hungate killings and the fear made of them, Julesburg in 1865, and the councils of 1851 and 1861",
+    hold: "Sand Creek is never shown or played in the game; it reaches the player as news. We want to know that we have told it rightly" },
+  { id: "fort-collins-history", title: "Fort Collins Museum of Discovery and History Connection", to: "Museum and the Fort Collins Public Library's archive",
+    scenes: 39, paintings: 9, blocks: "Settles six open research questions, and checks the local record.",
+    about: "Colona and Laporte, Camp Collins and the flood of June 1864, Joseph Mason, the founding of Fort Collins, and the Janis cabin you keep",
+    hold: "We also have six questions we could not settle from the published record, listed at the top of the packet" },
+  { id: "overland-trail", title: "Virginia Dale Community Club and Overland Trail historians", to: "Keepers of the Virginia Dale station; historians of the road",
+    scenes: 27, paintings: 8, blocks: "Checks Part Two (1861 to 1862) and paintings 46 to 52.",
+    about: "the stage road in 1861 and 1862, Jack and Virginia Slade, and the station at Virginia Dale",
+    hold: "We tell Slade's story as the record has it and the legends as stories people told, and want both right" },
+  { id: "fur-trade", title: "A historian of the Rocky Mountain fur trade", to: "To be chosen",
+    scenes: 30, paintings: 8, blocks: "Checks the Prologue (1836 to 1837) and paintings 21 to 28.",
+    about: "a small trapping party on the Cache la Poudre in 1836, the cache that named the river, and the 1837 rendezvous on the Green River",
+    hold: "The paintings for this chapter are already in production, so notes on the gear and the work are most useful soon" },
+];
+
+function noteFor(g) {
+  return `Subject: A request for review: Poudre Trail, a history game set on the Cache la Poudre
+
+Dear [name],
+
+I am [your name], [your role] on Poudre Trail, a small history game about the Cache la Poudre valley in northern Colorado, from 1836 to today. Part of it concerns ${g.about}.
+
+Before we finish it, we would be grateful if you would review how we tell this. The attached packet sets out what we are asking, the people and paintings involved, and the full text of the ${g.scenes} scenes concerned. ${g.hold}. Anything you tell us not to show, we will not show.
+
+[What we can offer in return.]
+
+Thank you for considering it.
+
+[your name]
+[how to reach you]`;
+}
+
+const root = document.getElementById("groups");
+root.style.display = "grid"; root.style.gap = "40px";
+for (const g of GROUPS) {
+  const el = document.createElement("section");
+  el.className = "group";
+  el.innerHTML = `
+    <h2></h2>
+    <div class="meta"><span class="to"></span><span>${g.scenes} scenes · ${g.paintings} paintings</span>
+      <a href="${g.id}.html">Read the packet</a></div>
+    <p class="blocks"></p>
+    <div class="row"><div class="label">Covering note</div><button type="button" id="copy-${g.id}">Copy the note</button></div>
+    <div class="note" id="note-${g.id}"></div>`;
+  el.querySelector("h2").textContent = g.title;
+  el.querySelector(".to").textContent = g.to;
+  el.querySelector(".blocks").textContent = g.blocks;
+  const note = el.querySelector(".note");
+  note.textContent = noteFor(g);
+  const btn = el.querySelector("button");
+  btn.addEventListener("click", () => {
+    const done = () => { btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy the note"), 1600); };
+    const select = () => { const r = document.createRange(); r.selectNodeContents(note); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Selected: copy it"; };
+    try { navigator.clipboard.writeText(note.textContent).then(done, select); } catch (e) { select(); }
+  });
+  root.appendChild(el);
+}
+</script>
