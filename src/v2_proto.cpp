@@ -800,8 +800,8 @@ static void addTopBar() {
     const int y = 17;
     int right = W - M;
     if (snap.mode == GameMode::TITLE) {
-        opText(FONT_LABEL, "CACHE LA POUDRE VALLEY", M, y, C_WHITE);
-        opText(FONT_LABEL, hasEarlierChapters() ? "1836" "\xE2\x80\x93" "1878" : "1864", W - M, y, C_DIM, TR_DATUM);
+        opText(FONT_LABEL, "CACHE LA POUDRE", M, y, C_WHITE);
+        opText(FONT_LABEL, hasEarlierChapters() ? "1836 TO TODAY" : "1864", W - M, y, C_DIM, TR_DATUM);
         return;
     }
     if (screen == S_HOUSEHOLD) {
@@ -949,7 +949,7 @@ static void buildScreen() {
         }
         if (summaryLine) body = body.substring(0, nl);
         if (snap.mode == GameMode::TITLE && hasEarlierChapters())
-            body = "The Cache la Poudre, 1836 to 1878. Begin as a boy on his father's trapping party in 1836; "
+            body = "The Cache la Poudre, from 1836 to today. Begin as a boy on his father's trapping party in 1836; "
                    "staking a claim in 1844; founding Colona in 1858; on the stage road in 1861; "
                    "at Laporte in 1863, the winter before the river rises; or in 1864, as the door closes.";
         auto lines = wrap(bodyFont, body, textW);
@@ -1745,7 +1745,7 @@ static void buildSplash() {
     opText(FONT_LABEL, "THE CACHE LA POUDRE", W / 2, 34, C_DIM, TC_DATUM);
     opText(FONT_TITLE, "Poudre Trail", W / 2, 50, C_WHITE, TC_DATUM);
     opFill(W / 2 - 40, 84, 80, 1, C_WHITE, A_RULE);
-    opText(FONT_LABEL, "1836 \xE2\x80\x93 1878", W / 2, 92, C_DIM, TC_DATUM);
+    opText(FONT_LABEL, "1836 TO TODAY", W / 2, 92, C_DIM, TC_DATUM);
     // Status panel: a card icon, the state, and what to do.
     const int py = 168;
     opFill(0, py - 8, W, H - py + 8, C_BLACK, 215);

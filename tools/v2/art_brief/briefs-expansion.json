@@ -1932,7 +1932,7 @@
    "Lettering of the 1850s–1870s: survey map titles, engraved book title pages, stage-line and railroad broadsides",
    "EB Garamond and Libre Franklin, the game's typefaces (tools/v2/fonts), for weight and colour"
   ],
-  "care": "This is the one painting that carries lettering. Deliver the title as its own layer ('title': 'Poudre Trail' as a drawn wordmark, in the spirit of 19th-century engraved title lettering, not a font typed out) and an optional 'subtitle' layer ('The Cache la Poudre, 1836–1878'). Both RGBA on the full canvas, so the game can place them over a plain background too. The wordmark must read at 320 × 240: test it at 280 px wide. No other lettering in the painting.",
+  "care": "This is the one painting that carries lettering. Deliver the title as its own layer ('title': 'Poudre Trail' as a drawn wordmark, in the spirit of 19th-century engraved title lettering, not a font typed out) and an optional 'subtitle' layer ('The Cache la Poudre, 1836 to today'). Both RGBA on the full canvas, so the game can place them over a plain background too. The wordmark must read at 320 × 240: test it at 280 px wide. No other lettering in the painting.",
   "horizon": 0.42,
   "sky": "#C98A55",
   "zones": [

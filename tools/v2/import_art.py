@@ -37,8 +37,60 @@ def rgb565_le(img):
     return v.astype("<u2").tobytes()
 
 
-def device_image(base):
-    return base.convert("RGB").resize((W, H), Image.LANCZOS)
+# Headroom. The scene screen draws the place, the date and the Supplies/Map buttons
+# over the top 45 rows, so a face higher than that sits under them. These portraits
+# were painted with the head near the top; the device copy moves the painting down
+# so the head starts at HEAD_TARGET, stretches and softens the background above the
+# head to fill the gap (it sits under the dark top band), and loses the same number
+# of rows at the bottom, under the title. Value: where the head starts now, in device
+# rows. The masters in art/v2 are not changed.
+HEAD_TOP = {"03-janis": 28, "05-willow": 27, "07-friday": 22,
+            "09-virginia": 13, "11-mason": 12, "13-ames": 12,
+            # The standing man at the packhorse. When the loop converter is written,
+            # it must move this painting's loop frames down by the same shift.
+            "21-p-canyon-fall": 38}
+HEAD_TARGET = 42
+
+
+def add_headroom(img, head):
+    from PIL import ImageFilter
+    w, h = img.size
+    k = h // H                                   # master rows per device row
+    shift = max(0, HEAD_TARGET - head) * k
+    if not shift:
+        return img
+    band = max(4, head - 6) * k                  # background rows above the head
+    top = img.crop((0, 0, w, band)).resize((w, band + shift), Image.BICUBIC)
+    top = top.filter(ImageFilter.GaussianBlur(2 + shift / 40))
+    out = Image.new("RGB", (w, h))
+    out.paste(img.crop((0, band, w, h - shift)), (0, band + shift))
+    out.paste(top, (0, 0))
+    j = 6 * k                                    # blend the join over 6 device rows
+    sharp = img.crop((0, band - j, w, band))
+    out.paste(Image.composite(sharp, top.crop((0, band + shift - j, w, band + shift)),
+                              Image.linear_gradient("L").resize((w, j))), (0, band + shift - j))
+    return out
+
+
+def device_image(base, asset=""):
+    img = base.convert("RGB")
+    if asset in HEAD_TOP:
+        img = add_headroom(img, HEAD_TOP[asset])
+    return img.resize((W, H), Image.LANCZOS)
+
+
+def rebuild_device():
+    """Remake data/v2/scenes/*.raw and *.png from the masters in art/v2."""
+    scenes = os.path.join(ROOT, "data", "v2", "scenes")
+    for a in sorted(os.listdir(os.path.join(ROOT, "art", "v2"))):
+        base = os.path.join(ROOT, "art", "v2", a, f"{a}_base.png")
+        if not os.path.exists(base):
+            continue
+        dev = device_image(Image.open(base), a)
+        with open(os.path.join(scenes, f"{a}.raw"), "wb") as f:
+            f.write(rgb565_le(dev))
+        dev.save(os.path.join(scenes, f"{a}.png"))
+        print(f"{a}{' (headroom)' if a in HEAD_TOP else ''}")
 
 
 def check_asset(src, num, slug, loops, layers):
@@ -89,10 +141,17 @@ def check_asset(src, num, slug, loops, layers):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("delivery", help="the unzipped poudre-trail-v2-art folder")
-    ap.add_argument("--round", required=True, help="delivery round, e.g. r2 (names the report)")
+    ap.add_argument("delivery", nargs="?", help="the unzipped poudre-trail-v2-art folder")
+    ap.add_argument("--round", help="delivery round, e.g. r2 (names the report)")
     ap.add_argument("--only", help="comma-separated brief numbers to import, e.g. 02,20")
+    ap.add_argument("--rebuild-device", action="store_true",
+                    help="only remake data/v2/scenes from the masters in art/v2")
     args = ap.parse_args()
+    if args.rebuild_device:
+        rebuild_device()
+        return 0
+    if not args.delivery or not args.round:
+        ap.error("a delivery folder and --round are needed")
     src = args.delivery
     only = set(args.only.split(",")) if args.only else None
     art = os.path.join(ROOT, "art", "v2")
@@ -122,7 +181,7 @@ def main():
                      (os.path.join(ex, f"{a}_loops.csv"), f"{a}_loops.csv")):
             if os.path.exists(f):
                 shutil.copyfile(f, os.path.join(dst, d))
-        dev = device_image(Image.open(os.path.join(ex, f"{a}_base.png")))
+        dev = device_image(Image.open(os.path.join(ex, f"{a}_base.png")), a)
         with open(os.path.join(scenes, f"{a}.raw"), "wb") as f:
             f.write(rgb565_le(dev))
         dev.save(os.path.join(scenes, f"{a}.png"))

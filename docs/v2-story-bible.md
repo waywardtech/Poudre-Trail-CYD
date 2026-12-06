@@ -1,6 +1,6 @@
 # Poudre Trail v2: story bible
 
-The full expansion of the story, from Antoine Janis's first trapping season on the Cache la Poudre in 1836 to the removal of Laporte's families to Pine Ridge in 1878. It is built on the historical record, with artistic licence marked where it is used.
+The full expansion of the story, from Antoine Janis's first trapping season on the Cache la Poudre in 1836 to the removal of Laporte's families to Pine Ridge in 1878, with the Postlog's last scene set today. It is built on the historical record, with artistic licence marked where it is used.
 
 Status: first draft, 2026-12-01. For review by the team, and before release by historians of the Northern Arapaho, Oglala Lakota and Cheyenne nations and of Larimer County (see section 8).
 
