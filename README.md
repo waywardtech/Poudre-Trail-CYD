@@ -95,7 +95,7 @@ Both show the same menu, so each step can be run on its own:
 | 4 | Build and flash only |
 | 5 | Format and copy, no flashing |
 
-Doing it by hand instead: format a card FAT32, copy `data/art/` to `/art/` on the card, and copy `data/locations.csv`, `data/events.csv`, `data/trades.csv` and `data/events/` to `/data/`. The card's story files replace the built-in story only if they parse; a card carrying the old events format is ignored and the built-in story is used.
+Doing it by hand instead: format a card FAT32, copy `data/art/` to `/art/` on the card, and copy `data/locations.csv`, `data/events.csv`, `data/trades.csv` and `data/events/` to `/data/`. For v2, also copy each `data/ch*/` folder into `/data/`, and `data/v2/` to `/v2/` (the paintings, their loops and layers, and the map); the script's copy step does both. The card's story files replace the built-in story only if they parse; a card carrying the old events format is ignored and the built-in story is used.
 
 ## Controls
 

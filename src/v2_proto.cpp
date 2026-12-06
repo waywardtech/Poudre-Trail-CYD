@@ -22,6 +22,9 @@
 //   t X Y          tap at X,Y            d X0 Y0 X1 Y1   drag
 //   shot           dump the screen: "SHOT 153600\n", raw RGB565 big-endian, "\nEND"
 //   state          print the mode, screen and touch targets
+//   splash N       show the start-up screen in state N (0-4) until tapped
+//   snow on|off|auto   force the falling snow
+//   put PATH SIZE  write the next SIZE bytes to PATH on the card; rm PATH deletes it
 #ifdef V2_PROTO
 
 #include <Arduino.h>
@@ -34,6 +37,7 @@
 #include "poudre_trail_engine.hpp"
 #include "v2_fonts.h"
 #include "v2_scene.h"
+#include "v2_splash.h"
 
 namespace v2proto {
 
@@ -166,16 +170,43 @@ static Patch* patches[] = {&sky, &smoke, &win};
 // The artist's loops (/v2/loops/SLUG.lps, made by tools/v2/import_art.py): a box at
 // device scale and every frame's colour and alpha, held in RAM while the scene is open
 // so playing them never touches the card. Each one is a patch, like the code loops.
+// mode: 0 loop, 1 pingpong, 2 random; for one frame the game moves itself, 3 sway
+// (rocks side to side inside its box, which has SWAY_PAD spare columns each side)
+// and 4 flicker (its strength wavers).
 struct ArtLoop {
     Patch p;
-    uint8_t frames = 0, fps = 8, mode = 0;   // mode: 0 loop, 1 pingpong, 2 random
-    uint8_t* data = nullptr;                 // frames * w * h * 3: RGB565 lo, hi, alpha
-    int cur = 0, dir = 1;
-    uint32_t next = 0;
-    const uint8_t* frame() const { return data + (size_t)cur * p.w * p.h * 3; }
+    uint8_t frames = 0, fps = 8, mode = 0;
+    std::vector<const uint8_t*> fr;          // each frame: w * h * 3 bytes, RGB565 lo, hi, alpha
+    bool owned = true;                       // frames were malloc'd (the splash's are in flash)
+    int cur = 0, dir = 1, dx = 0;            // dx: the sway's offset now
+    uint8_t amp = 255;                       // the flicker's strength now
+    uint32_t next = 0, tick = 0;
+    const uint8_t* frame() const { return fr[cur]; }
+    // The frame's colour and alpha over pixel (c, r) of the box, after sway and flicker.
+    inline bool at(int c, int r, uint16_t& color, uint8_t& a) const {
+        int sc = c - dx;
+        if (sc < 0 || sc >= p.w) return false;
+        const uint8_t* f = frame() + (r * p.w + sc) * 3;
+        if (!f[2]) return false;
+        color = f[0] | (f[1] << 8);
+        a = amp == 255 ? f[2] : (uint8_t)(f[2] * amp / 255);
+        return true;
+    }
 };
-static std::vector<ArtLoop*> artLoops;
+static constexpr int SWAY_PAD = 2;           // must match tools/v2/import_art.py
+static std::vector<ArtLoop*> artLoops;       // the open scene's loops
 static std::vector<Patch*> livePatches;      // the patches renderRows keeps up to date
+static std::vector<ArtLoop*> splashLoops;    // the painted splash's, from flash
+static std::vector<Patch*> splashPatches;
+static std::vector<ArtLoop*>& curLoops();
+static std::vector<Patch*>& curPatches();
+
+// Static layers (/v2/layers/SLUG_layer-ID.lps): the optional states of a painting,
+// such as the camp across the pond in 22. An event asks for them in its image field
+// ("v2:SLUG+ID+ID|FALLBACK"); they are blended into the painting as it is read, so
+// the loops and the overlay treat them as part of it.
+struct Layer { int x, y, w, h; std::vector<uint8_t*> rows; };   // one allocation per row (w * 3 bytes)
+static std::vector<Layer> sceneLayers;
 
 // Falling snow (brief 24's storm) is drawn by code: it covers the whole frame, far
 // too big for a patch, which keeps two copies of the painting behind it. Instead
@@ -185,7 +216,7 @@ static std::vector<Patch*> livePatches;      // the patches renderRows keeps up 
 // back. 80 lanes x 240 rows cost about 40 KB, held only while it snows.
 static constexpr int SNOW_LANES = 80;
 static constexpr int SNOW_SLOPE_Q8 = -110;   // the wind: -0.43 px across per row down (from the upper right)
-static uint16_t* snowFin = nullptr;          // [lane * H + y], panel byte order
+static uint16_t** snowFin = nullptr;         // [lane][y], panel byte order; one allocation per lane
 static uint8_t* snowText = nullptr;          // [lane * (H / 8) + y / 8], bit y % 8: overlay pixel
 static int16_t laneX0[SNOW_LANES];
 static uint8_t lanePh[SNOW_LANES];
@@ -208,7 +239,7 @@ static int32_t flakePixel(const Flake& f, int y) {
     if (x < 0 || x >= W) return -1;
     if (snowText[f.lane * (H / 8) + y / 8] & (1 << (y & 7))) return -1;
     uint8_t a = (uint8_t)(f.alpha * (255 - scrimAlpha(y)) / 255);
-    return blend565(__builtin_bswap16(snowFin[f.lane * H + y]), 0xF7BE, a);
+    return blend565(__builtin_bswap16(snowFin[f.lane][y]), 0xF7BE, a);
 }
 
 static uint16_t stripColorAt(uint16_t x, uint16_t y) { return strip->readPixel(x, y); }
@@ -280,7 +311,16 @@ static uint32_t renderRows(int y0, int y1) {
         }
         if (got != want) { memset(img, 0x10, want); if (bgFile) cardLost = true; }   // missing scene: near black
         if (!splashOn)
-            for (Patch* p : livePatches)
+            for (const Layer& L : sceneLayers)
+                for (int r = 0; r < rows; ++r) {
+                    int yy = sy + r;
+                    if (yy < L.y || yy >= L.y + L.h) continue;
+                    const uint8_t* f = L.rows[yy - L.y];
+                    uint16_t* d = &img[r * W + L.x];
+                    for (int c = 0; c < L.w; ++c, f += 3)
+                        if (f[2]) d[c] = f[2] == 255 ? (uint16_t)(f[0] | (f[1] << 8)) : blend565(d[c], f[0] | (f[1] << 8), f[2]);
+                }
+        for (Patch* p : curPatches())
                 for (int r = 0; r < rows; ++r) {
                     int yy = sy + r;
                     if (yy < p->y || yy >= p->y + p->h) continue;
@@ -295,7 +335,7 @@ static uint32_t renderRows(int y0, int y1) {
             for (int r = 0; r < rows; ++r)
                 for (int l = 0; l < SNOW_LANES; ++l) {
                     int x = snowX(l, sy + r);
-                    if (x >= 0 && x < W) snowFin[l * H + sy + r] = img[r * W + x];
+                    if (x >= 0 && x < W) snowFin[l][sy + r] = img[r * W + x];
                 }
         drawOpsInto(sy, rows);
         if (snowFin)        // what was finally pushed there, and whether the overlay drew it
@@ -305,33 +345,31 @@ static uint32_t renderRows(int y0, int y1) {
                     if (x < 0 || x >= W) continue;
                     uint16_t v = img[r * W + x];
                     uint8_t& bits = snowText[l * (H / 8) + yy / 8];
-                    if (v != snowFin[l * H + yy]) bits |= (uint8_t)(1 << (yy & 7));
+                    if (v != snowFin[l][yy]) bits |= (uint8_t)(1 << (yy & 7));
                     else bits &= (uint8_t)~(1 << (yy & 7));
-                    snowFin[l * H + yy] = v;
+                    snowFin[l][yy] = v;
                 }
-        if (!splashOn)      // what was finally pushed behind each loop: painting, scrim, overlay
-            for (Patch* p : livePatches)
+        for (Patch* p : curPatches())   // what was finally pushed behind each loop: painting, scrim, overlay
                 for (int r = 0; r < rows; ++r) {
                     int yy = sy + r;
                     if (yy < p->y || yy >= p->y + p->h) continue;
                     for (int c = 0; c < p->w; ++c)
                         p->fin[(yy - p->y) * p->w + c] = __builtin_bswap16(img[r * W + p->x + c]);
                 }
-        if (!splashOn && snowShown)   // the artist's loops at their current frame, behind the overlay
-            for (const ArtLoop* L : artLoops) {
+        if (splashOn || snowShown)   // the artist's loops at their current frame, behind the overlay
+            for (const ArtLoop* L : curLoops()) {
                 const Patch& p = L->p;
-                const uint8_t* fr = L->frame();
                 for (int r = 0; r < rows; ++r) {
                     int yy = sy + r;
                     if (yy < p.y || yy >= p.y + p.h || yy >= textTop) continue;
                     uint8_t a = scrimAlpha(yy);
                     for (int c = 0; c < p.w; ++c) {
                         int pi = (yy - p.y) * p.w + c;
-                        const uint8_t* f = fr + pi * 3;
-                        if (!f[2]) continue;
+                        uint16_t fc; uint8_t fa;
+                        if (!L->at(c, yy - p.y, fc, fa)) continue;
                         uint16_t base = a ? blend565(p.px[pi], C_BLACK, a) : p.px[pi];
                         if (p.fin[pi] != base) continue;          // the overlay drew here
-                        uint16_t v = blend565(p.px[pi], f[0] | (f[1] << 8), f[2]);
+                        uint16_t v = blend565(p.px[pi], fc, fa);
                         img[r * W + p.x + c] = __builtin_bswap16(a ? blend565(v, C_BLACK, a) : v);
                     }
                 }
@@ -468,9 +506,39 @@ static void drawWindow(uint32_t frame) {
 }
 
 // --- The artist's loops --------------------------------------------------------
+static std::vector<ArtLoop*>& curLoops() { return splashOn ? splashLoops : artLoops; }
+static std::vector<Patch*>& curPatches() { return splashOn ? splashPatches : livePatches; }
+
+static void freeLoop(ArtLoop* L) {
+    free(L->p.px); free(L->p.fin);
+    if (L->owned) for (const uint8_t* f : L->fr) free((void*)f);
+    delete L;
+}
+
 static void freeArtLoops() {
-    for (ArtLoop* L : artLoops) { free(L->p.px); free(L->p.fin); free(L->data); delete L; }
+    for (ArtLoop* L : artLoops) freeLoop(L);
     artLoops.clear();
+}
+
+// One loop from its 12-byte header. Its patch buffers are allocated here; the
+// frames are read by the caller (from the card) or pointed at (in flash).
+static ArtLoop* newLoop(const uint8_t* hd, bool needCompose) {
+    ArtLoop* L = new ArtLoop;
+    L->p = {hd[0] | (hd[1] << 8), hd[2] | (hd[3] << 8), hd[4] | (hd[5] << 8), hd[6] | (hd[7] << 8), nullptr, nullptr};
+    L->frames = hd[8]; L->fps = max<uint8_t>(1, hd[9]); L->mode = hd[10];
+    const size_t px = (size_t)L->p.w * L->p.h;
+    bool fits = L->frames && px && (!needCompose || px <= sizeof(compose) / 2) &&
+                L->p.x >= 0 && L->p.y >= 0 && L->p.x + L->p.w <= W && L->p.y + L->p.h <= H;
+    if (fits) {
+        L->p.px = (uint16_t*)malloc(px * 2);
+        L->p.fin = (uint16_t*)malloc(px * 2);
+    }
+    if (!fits || !L->p.px || !L->p.fin) {
+        free(L->p.px); free(L->p.fin); delete L;
+        return nullptr;
+    }
+    L->next = millis() + random(0, 1000 / L->fps);   // loops don't step together
+    return L;
 }
 
 // Read /v2/loops/SLUG.lps if the card has one. A loop that doesn't fit in memory
@@ -486,54 +554,121 @@ static void loadArtLoops(const String& slug) {
     for (int i = 0; i < n; ++i) {
         uint8_t hd[12];
         if (f.read(hd, 12) != 12) break;
-        ArtLoop* L = new ArtLoop;
-        L->p = {hd[0] | (hd[1] << 8), hd[2] | (hd[3] << 8), hd[4] | (hd[5] << 8), hd[6] | (hd[7] << 8), nullptr, nullptr};
-        L->frames = hd[8]; L->fps = max<uint8_t>(1, hd[9]); L->mode = hd[10];
-        const size_t px = (size_t)L->p.w * L->p.h, bytes = px * 3 * L->frames;
-        bool fits = L->frames && px && px <= sizeof(compose) / 2 &&
-                    L->p.x >= 0 && L->p.y >= 0 && L->p.x + L->p.w <= W && L->p.y + L->p.h <= H;
-        if (fits) {
-            L->p.px = (uint16_t*)malloc(px * 2);
-            L->p.fin = (uint16_t*)malloc(px * 2);
-            L->data = (uint8_t*)malloc(bytes);
+        const size_t bytes = (size_t)(hd[4] | (hd[5] << 8)) * (hd[6] | (hd[7] << 8)) * 3 * hd[8];
+        ArtLoop* L = newLoop(hd, true);
+        // One allocation per frame (a few KB each), so a fragmented heap still fits them.
+        const size_t fbytes = L ? (size_t)L->p.w * L->p.h * 3 : 0;
+        bool ok = L != nullptr, mem = true;
+        for (int k = 0; ok && k < L->frames; ++k) {
+            uint8_t* d = (uint8_t*)malloc(fbytes);
+            if (!d) { ok = mem = false; break; }
+            L->fr.push_back(d);
+            const uint32_t at = f.position();
+            int got = f.read(d, fbytes);
+            if (got != (int)fbytes && f.seek(at)) got = f.read(d, fbytes);   // retry a short read once
+            ok = got == (int)fbytes;
         }
-        if (!fits || !L->p.px || !L->p.fin || !L->data || f.read(L->data, bytes) != (int)bytes) {
-            Serial.printf("[V2] loop %d of %s left out (%dx%d, %u frames, heap %u)\n", i, slug.c_str(),
-                          L->p.w, L->p.h, L->frames, (unsigned)ESP.getMaxAllocHeap());
-            free(L->p.px); free(L->p.fin); free(L->data); delete L;
-            if (!fits) f.seek(f.position() + bytes);
-            else break;                       // out of memory or a short file: stop here
-            continue;
+        if (!ok) {
+            Serial.printf("[V2] loop %d of %s left out (%u bytes, %s, largest block %u)\n", i, slug.c_str(),
+                          (unsigned)bytes, !L ? "no room for its box" : !mem ? "no memory" : "card read failed",
+                          (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+            if (L) freeLoop(L);
+            if (!L && f.seek(f.position() + bytes)) continue;
+            break;                            // out of memory or a short file: stop here
         }
-        L->next = millis() + random(0, 1000 / L->fps);   // loops don't step together
         artLoops.push_back(L);
     }
     f.close();
-    Serial.printf("[V2] %u loop(s) for %s, heap %u\n", (unsigned)artLoops.size(), slug.c_str(),
-                  (unsigned)ESP.getFreeHeap());
+    // The 8-bit heap is what loops, layers and snow can use; the rest is 32-bit-only RAM.
+    Serial.printf("[V2] %u loop(s) for %s, 8-bit heap %u, largest block %u\n", (unsigned)artLoops.size(),
+                  slug.c_str(), (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT),
+                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+}
+
+// The splash's loops point straight at the frames in flash; only the patch
+// buffers (a few KB) are in RAM.
+static void initSplashLoops() {
+    const uint8_t* p = V2_SPLASH_LPS;
+    if (memcmp(p, "LPS1", 4)) return;
+    int n = p[4];
+    p += 5;
+    for (int i = 0; i < n; ++i) {
+        ArtLoop* L = newLoop(p, true);
+        const size_t bytes = (size_t)(p[4] | (p[5] << 8)) * (p[6] | (p[7] << 8)) * 3 * p[8];
+        if (L) {
+            L->owned = false;
+            for (int k = 0; k < L->frames; ++k) L->fr.push_back(p + 12 + (size_t)k * L->p.w * L->p.h * 3);
+            splashLoops.push_back(L);
+            splashPatches.push_back(&L->p);
+        }
+        p += 12 + bytes;
+    }
+}
+
+static void freeLayers() {
+    for (Layer& L : sceneLayers) for (uint8_t* r : L.rows) free(r);
+    sceneLayers.clear();
+}
+
+// Read the layers an event asked for. A missing or oversized one is skipped.
+static void loadLayers(const String& base, const std::vector<String>& ids) {
+    freeLayers();
+    for (const String& id : ids) {
+        const String path = "/v2/layers/" + base + "_layer-" + id + ".lps";
+        if (!SD.exists(path)) { Serial.printf("[V2] no layer %s\n", path.c_str()); continue; }
+        File f = SD.open(path);
+        uint8_t hd[17];
+        if (!f || f.read(hd, 17) != 17 || memcmp(hd, "LPS1", 4) || hd[4] != 1) { if (f) f.close(); continue; }
+        Layer L = {hd[5] | (hd[6] << 8), hd[7] | (hd[8] << 8), hd[9] | (hd[10] << 8), hd[11] | (hd[12] << 8), {}};
+        bool ok = L.x + L.w <= W && L.y + L.h <= H && hd[13] == 1;
+        for (int r = 0; ok && r < L.h; ++r) {        // one allocation per row: a fragmented heap still fits
+            uint8_t* row = (uint8_t*)malloc(L.w * 3);
+            if (row) L.rows.push_back(row);
+            ok = row && f.read(row, L.w * 3) == L.w * 3;
+        }
+        if (ok) sceneLayers.push_back(L);
+        else { for (uint8_t* r : L.rows) free(r); Serial.printf("[V2] layer %s left out\n", path.c_str()); }
+        f.close();
+    }
 }
 
 // Step each loop whose next frame is due, and push its box.
 static void drawArtLoops() {
     const uint32_t now = millis();
-    for (ArtLoop* L : artLoops) {
+    for (ArtLoop* L : curLoops()) {
         if ((int32_t)(now - L->next) < 0) continue;
         const uint32_t step = 1000 / L->fps;
         L->next = (now - L->next > 4 * step) ? now + step : L->next + step;
-        if (L->frames > 1) {
-            if (L->mode == 1) {                        // pingpong
+        ++L->tick;
+        switch (L->mode) {
+        case 1:                                        // pingpong
+            if (L->frames > 1) {
                 if (L->cur + L->dir < 0 || L->cur + L->dir >= L->frames) L->dir = -L->dir;
                 L->cur += L->dir;
-            } else if (L->mode == 2) {                 // random, never the same frame twice
-                L->cur = (L->cur + 1 + random(L->frames - 1)) % L->frames;
-            } else L->cur = (L->cur + 1) % L->frames;
+            }
+            break;
+        case 2:                                        // random, never the same frame twice
+            if (L->frames > 1) L->cur = (L->cur + 1 + random(L->frames - 1)) % L->frames;
+            break;
+        case 3: {                                      // sway: one rock every 3 seconds
+            int dx = (int)lroundf(SWAY_PAD * sinf(L->tick * 6.2832f / (3.0f * L->fps)));
+            if (dx == L->dx) continue;                 // nothing moved
+            L->dx = dx;
+            break;
+        }
+        case 4:                                        // flicker: wanders between 55% and 100%
+            L->amp = (uint8_t)constrain((int)L->amp + (int)random(-40, 41), 140, 255);
+            break;
+        default:
+            if (L->frames > 1) L->cur = (L->cur + 1) % L->frames;
         }
         const Patch& p = L->p;
-        const uint8_t* fr = L->frame();
-        for (int i = 0; i < p.w * p.h; ++i) {
-            const uint8_t* f = fr + i * 3;
-            compose[i] = f[2] ? blend565(p.px[i], f[0] | (f[1] << 8), f[2]) : p.px[i];
-        }
+        for (int r = 0; r < p.h; ++r)
+            for (int c = 0; c < p.w; ++c) {
+                int i = r * p.w + c;
+                uint16_t fc; uint8_t fa;
+                compose[i] = L->at(c, r, fc, fa) ? blend565(p.px[i], fc, fa) : p.px[i];
+            }
         pushClipped(p, p.x, p.y, p.w, p.h);
     }
 }
@@ -557,18 +692,28 @@ static void respawnFlake(Flake& f, bool anywhere) {
 
 // Hold the lanes while it snows, free them when it stops. Returns true when the
 // state changed, so the caller renders the whole screen (which fills the lanes).
+static void freeSnow() {
+    if (snowFin) for (int l = 0; l < SNOW_LANES; ++l) free(snowFin[l]);
+    free(snowFin); free(snowText); snowFin = nullptr; snowText = nullptr;
+}
+
 static bool setSnow(bool on) {
     if (on == (snowFin != nullptr)) return false;
     if (!on) {
-        free(snowFin); free(snowText); snowFin = nullptr; snowText = nullptr;
+        freeSnow();
         return true;
     }
-    snowFin = (uint16_t*)malloc(SNOW_LANES * H * 2);
+    // Small allocations (480 bytes a lane): the loops leave the heap in pieces.
+    snowFin = (uint16_t**)calloc(SNOW_LANES, sizeof(uint16_t*));
     snowText = (uint8_t*)calloc(SNOW_LANES * (H / 8), 1);
-    if (!snowFin || !snowText) {
-        free(snowFin); free(snowText); snowFin = nullptr; snowText = nullptr;
-        Serial.printf("[V2] no memory for snow (heap %u, max block %u)\n",
-                      (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+    bool ok = snowFin && snowText;
+    int lanes = 0;
+    for (int l = 0; ok && l < SNOW_LANES; ++l, ++lanes) ok = (snowFin[l] = (uint16_t*)malloc(H * 2)) != nullptr;
+    if (!ok) {
+        Serial.printf("[V2] no memory for snow (%d of %d lanes; 8-bit heap %u, largest block %u)\n", lanes,
+                      SNOW_LANES, (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT),
+                      (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+        freeSnow();
         return false;
     }
     // Lanes start across the width plus the wind's drift, so the whole frame is covered.
@@ -590,7 +735,7 @@ static void drawSnow() {
             int y = f.lastY + i;
             if (y < 0 || y >= H) continue;
             int x = snowX(f.lane, y);
-            if (x >= 0 && x < W) T->drawPixel(x, y, __builtin_bswap16(snowFin[f.lane * H + y]));
+            if (x >= 0 && x < W) T->drawPixel(x, y, __builtin_bswap16(snowFin[f.lane][y]));
         }
     for (Flake& f : flakes) {
         f.y += f.spd;
@@ -776,7 +921,9 @@ static String sceneForImage(const std::string& img) {
         int bar = v.indexOf('|');
         String want = bar < 0 ? v : v.substring(0, bar), fallback = bar < 0 ? String() : v.substring(bar + 1);
         wantedSlug = want;
-        if (!fallback.length() || SD.exists("/v2/scenes/" + want + ".raw")) return want;
+        int plus = want.indexOf('+');                  // layers go with the new painting only
+        String base = plus < 0 ? want : want.substring(0, plus);
+        if (!fallback.length() || SD.exists("/v2/scenes/" + base + ".raw")) return want;
         return fallback;
     }
     static const struct { const char* key; const char* slug; } byImage[] = {
@@ -809,19 +956,32 @@ static String sceneFor(const Snapshot& s) {
     return sceneForStop(s.locationId);
 }
 
+// slug is the painting, then any layers it should show: "22-p-beaver-meadow+arapaho-camp".
+static String sceneBase;
 static bool openScene(const String& slug) {
-    snowWanted = wantedSlug == "24-p-cache";       // brief 24: the snowstorm at the cache
+    snowWanted = wantedSlug.startsWith("24-p-cache");   // brief 24: the snowstorm at the cache
     bool snowChanged = setSnow(snowForce >= 0 ? snowForce == 1 : snowWanted);
     if (slug == sceneSlug && bgFile && !snowChanged) return false;
-    if (bgFile) bgFile.close();
+    std::vector<String> layerIds;
+    int plus = slug.indexOf('+');
+    String base = plus < 0 ? slug : slug.substring(0, plus);
+    for (int at = plus; at >= 0;) {
+        int nx = slug.indexOf('+', at + 1);
+        layerIds.push_back(slug.substring(at + 1, nx < 0 ? slug.length() : nx));
+        at = nx;
+    }
+    loadLayers(base, layerIds);
     sceneSlug = slug;
-    String path = "/v2/scenes/" + slug + ".raw";
+    if (base == sceneBase && bgFile && !snowChanged) return true;   // same painting, other layers
+    if (bgFile) bgFile.close();
+    sceneBase = base;
+    String path = "/v2/scenes/" + base + ".raw";
     bgFile = SD.open(path);
     if (!bgFile || bgFile.size() != (uint32_t)W * H * 2)
         Serial.printf("[V2] scene missing or wrong size: %s\n", path.c_str());
-    loopsOn = slug == "02-laporte";
+    loopsOn = base == "02-laporte";
     if (loopsOn) initBirds();
-    loadArtLoops(slug);
+    loadArtLoops(base);
     livePatches.clear();
     if (loopsOn) livePatches.assign(std::begin(patches), std::end(patches));
     for (ArtLoop* L : artLoops) livePatches.push_back(&L->p);
@@ -1764,6 +1924,10 @@ static void handleCommand(String c) {
         }
         Serial.printf("[V2] snow %s, heap=%u\n", snowFin ? "falling" : "off", (unsigned)ESP.getFreeHeap());
     }
+    else if (c.startsWith("rm ")) {             // rm PATH: delete a file on the card (test files)
+        String path = c.substring(3);
+        Serial.printf("RM %s %s\n", SD.remove(path) ? "OK" : "FAIL", path.c_str());
+    }
     else if (c.startsWith("put ")) {
         // put PATH SIZE, then exactly SIZE raw bytes: write a file to the card
         // (content updates without taking the card out). Replies "PUT OK n" or "PUT FAIL".
@@ -1798,41 +1962,10 @@ static bool resumeAfterSplash = false;     // the card came out mid-game: carry 
 static bool bootSplash = true;             // at power-on a ready card goes on to the title by itself
 static bool splashHold = false;            // "splash N" test screens stay until tapped
 static uint32_t sdHz = 20000000;
-static int16_t ridgeFar[W], ridgeNear[W], riverY[W];
-
-static uint16_t rgb(int r, int g, int b) {
-    return (uint16_t)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
-}
-
-static void initSplashShapes() {
-    for (int x = 0; x < W; ++x) {
-        ridgeFar[x]  = 118 + 16 * sinf(x * 0.021f + 1.0f) + 9 * sinf(x * 0.057f) + 4 * sinf(x * 0.13f + 2.0f);
-        ridgeNear[x] = 150 + 12 * sinf(x * 0.016f + 2.2f) + 6 * sinf(x * 0.071f + 1.0f) + 3 * sinf(x * 0.19f);
-        riverY[x]    = 196 + 14 * sinf(x * 0.028f + 0.5f) + 4 * sinf(x * 0.09f);
-    }
-}
-
+// The painted splash (brief 65) is built into the firmware, so it shows with no
+// card: include/v2_splash.h, made by tools/v2/make_splash.py.
 static void splashRow(uint16_t* row, int y) {
-    // Sky: night blue at the top to a dusk amber at the horizon.
-    float t = constrain(y / 150.0f, 0.0f, 1.0f);
-    int sr = 10 + (int)(t * t * 150), sg = 14 + (int)(t * t * 78), sb = 32 + (int)(t * 40);
-    uint16_t sky = rgb(sr, sg, sb);
-    for (int x = 0; x < W; ++x) {
-        uint16_t c;
-        if (y >= ridgeNear[x]) {
-            int d = y - riverY[x];
-            float half = 1.0f + (y - 160) / 28.0f;               // the river widens toward you
-            if (d > -half && d < half) c = rgb(70 + (y - 160), 62 + (y - 160) / 2, 70);
-            else c = rgb(14, 15, 18);
-        } else if (y >= ridgeFar[x]) {
-            c = rgb(30, 34, 46);
-        } else {
-            c = sky;
-            uint32_t h = (uint32_t)x * 73856093u ^ (uint32_t)y * 19349663u;
-            if (y < 100 && h % 911 == 0) c = rgb(200, 200, 210);   // stars
-        }
-        row[x] = c;
-    }
+    memcpy(row, &V2_SPLASH565[y * W], W * 2);
 }
 
 static const char* cardLabel() {
@@ -1849,11 +1982,10 @@ static const char* cardLabel() {
 static void buildSplash() {
     ops.clear(); hits.clear(); pressedHit = -1;
     scrim = Scrim{};
-    textTop = 0;
-    opText(FONT_LABEL, "THE CACHE LA POUDRE", W / 2, 34, C_DIM, TC_DATUM);
-    opText(FONT_TITLE, "Poudre Trail", W / 2, 50, C_WHITE, TC_DATUM);
-    opFill(W / 2 - 40, 84, 80, 1, C_WHITE, A_RULE);
-    opText(FONT_LABEL, "1836 TO TODAY", W / 2, 92, C_DIM, TC_DATUM);
+    textTop = 160;                                // the stars and smoke move above the status panel
+    // The wordmark is in the painting. Until the artist's subtitle with the new
+    // dates arrives, the dates are set here, under it.
+    opText(FONT_LABEL, "THE CACHE LA POUDRE, 1836 TO TODAY", W / 2, 72, C_WHITE, TC_DATUM);
     // Status panel: a card icon, the state, and what to do.
     const int py = 168;
     opFill(0, py - 8, W, H - py + 8, C_BLACK, 215);
@@ -1954,7 +2086,7 @@ void run(TFT_eSPI& tft, GameEngine& game) {
         for (;;) delay(1000);
     }
     tft.setSwapBytes(true);
-    initSplashShapes();
+    initSplashLoops();
 
     // The splash checks the card; the title follows once it is ready.
     enterSplash(CARD_CHECKING);
@@ -2001,7 +2133,7 @@ void run(TFT_eSPI& tft, GameEngine& game) {
             drawSmoke(frame);
             drawWindow(frame);
         }
-        if (!splashOn && !artLoops.empty() && !mapVisible && screen != S_HOUSEHOLD) drawArtLoops();
+        if (splashOn || (!artLoops.empty() && !mapVisible && screen != S_HOUSEHOLD)) drawArtLoops();
         if (!splashOn && snowFin && snowShown && !mapVisible) drawSnow();
         busyUs += micros() - f0; ++frames;
 

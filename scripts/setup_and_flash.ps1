@@ -243,6 +243,18 @@ if ($doCopy) {
     Write-Info "Copying event body text files..."
     Copy-Item "$RepoRoot\data\events\*.txt" "$sdDrive\data\events\" -Force
 
+    # The v2 game: each chapter's folder under data\, and the v2 paintings, loops,
+    # layers and map under v2\. A v1 board ignores them.
+    Write-Info "Copying the v2 chapters..."
+    Get-ChildItem -Path "$RepoRoot\data" -Directory -Filter "ch*" | ForEach-Object {
+        Copy-Item $_.FullName "$sdDrive\data\" -Recurse -Force
+    }
+    if (Test-Path "$RepoRoot\data\v2") {
+        Write-Info "Copying the v2 paintings, loops, layers and map..."
+        New-Item -ItemType Directory -Path "$sdDrive\v2" -Force | Out-Null
+        Copy-Item "$RepoRoot\data\v2\*" "$sdDrive\v2\" -Recurse -Force
+    }
+
     Write-Info "Contents of $sdDrive :"
     Get-ChildItem -Path $sdDrive -Recurse | Where-Object { -not $_.PSIsContainer } |
         Select-Object -ExpandProperty FullName |

@@ -1,8 +1,8 @@
 id,name,summary,milesFromStart,hasTradingPost,image,mapX,mapY
 canyon_mouth,Canyon Mouth,"Where the river leaves the mountains in a run of gravel and riffles. Nothing here is built. Your father says the beaver are thick upriver, if nobody has been there first.",0,false,v2:21-p-canyon-fall|04-canyon,14,36
-beaver_meadows,The Beaver Meadows,"Pond after pond behind beaver dams, willow and grass between, the mountains close on every side. This is the work of the season, and it is cold.",14,false,v2:22-p-beaver-meadow|06-council-tree,6,22
-cottonwood_bottoms,Cottonwood Bottoms,"Big cottonwoods along a bend of the river, out on the edge of the plains. Good grass, good wood, and the old trees where the people of this country meet.",34,false,v2:23-p-hide-camp|19-night-camp,40,64
+beaver_meadows,Beaver Meadows,"Pond after pond behind beaver dams, willow and grass between, the mountains close on every side. This is the work of the season, and it is cold.",14,false,v2:22-p-beaver-meadow|06-council-tree,6,22
+cottonwood_bottoms,The Cottonwoods,"Big cottonwoods along a bend of the river, out on the edge of the plains. Good grass, good wood, and the old trees where the people of this country meet.",34,false,v2:23-p-hide-camp|19-night-camp,40,64
 south_bank,The South Bank,"A dry bench above the river, a single cottonwood, the foothills close. The sky to the west has gone the colour of lead.",44,false,v2:24-p-cache|15-stone-point,24,50
 winter_camp,Winter Camp,"A side valley in the foothills, out of the wind, with a rock wall at its back. You will be here until the snow lets you go.",54,false,v2:25-p-winter-camp|19-night-camp,8,58
-south_bank_spring,"The South Bank, Spring","The bench above the river again, the snow gone to mud. The river is loud now, brown and rising.",64,false,v2:26-p-spring-river|17-ford,25,47
-green_river,Green River Rendezvous,"Over the mountains to the summer rendezvous: the fur company's tents, hundreds of lodges, horse races, whiskey and news. Here the season's plews become money.",360,true,v2:27-p-rendezvous|16-trail,0,4
+south_bank_spring,The South Bank,"The bench above the river again, the snow gone to mud. The river is loud now, brown and rising.",64,false,v2:26-p-spring-river|17-ford,25,47
+green_river,Green River,"Over the mountains to the summer rendezvous: the fur company's tents, hundreds of lodges, horse races, whiskey and news. Here the season's plews become money.",360,true,v2:27-p-rendezvous|16-trail,0,4

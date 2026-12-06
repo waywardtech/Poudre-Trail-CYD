@@ -30,6 +30,13 @@ IMG = {
     "trail":  "v2:21-p-canyon-fall|16-trail",
 }
 
+
+def with_layers(key, *ids):
+    """The painting with optional layers shown over it ("v2:SLUG+ID|FALLBACK"). The
+    fallback painting is shown plain, since the layers belong to the new one."""
+    slug, fallback = IMG[key][3:].split("|")
+    return "v2:" + "+".join((slug,) + ids) + "|" + fallback
+
 CHAPTER = {
     "id": "prologue",
     "title": "Cache la Poudre",
@@ -69,12 +76,12 @@ CHAPTER = {
 LOCATIONS = [
     # id, name, summary, miles, post, image, mapX, mapY
     ("canyon_mouth", "Canyon Mouth", "Where the river leaves the mountains in a run of gravel and riffles. Nothing here is built. Your father says the beaver are thick upriver, if nobody has been there first.", 0, False, IMG["canyon"], 14, 36),
-    ("beaver_meadows", "The Beaver Meadows", "Pond after pond behind beaver dams, willow and grass between, the mountains close on every side. This is the work of the season, and it is cold.", 14, False, IMG["meadow"], 6, 22),
-    ("cottonwood_bottoms", "Cottonwood Bottoms", "Big cottonwoods along a bend of the river, out on the edge of the plains. Good grass, good wood, and the old trees where the people of this country meet.", 34, False, IMG["hides"], 40, 64),
+    ("beaver_meadows", "Beaver Meadows", "Pond after pond behind beaver dams, willow and grass between, the mountains close on every side. This is the work of the season, and it is cold.", 14, False, IMG["meadow"], 6, 22),
+    ("cottonwood_bottoms", "The Cottonwoods", "Big cottonwoods along a bend of the river, out on the edge of the plains. Good grass, good wood, and the old trees where the people of this country meet.", 34, False, IMG["hides"], 40, 64),
     ("south_bank", "The South Bank", "A dry bench above the river, a single cottonwood, the foothills close. The sky to the west has gone the colour of lead.", 44, False, IMG["cache"], 24, 50),
     ("winter_camp", "Winter Camp", "A side valley in the foothills, out of the wind, with a rock wall at its back. You will be here until the snow lets you go.", 54, False, IMG["winter"], 8, 58),
-    ("south_bank_spring", "The South Bank, Spring", "The bench above the river again, the snow gone to mud. The river is loud now, brown and rising.", 64, False, IMG["spring"], 25, 47),
-    ("green_river", "Green River Rendezvous", "Over the mountains to the summer rendezvous: the fur company's tents, hundreds of lodges, horse races, whiskey and news. Here the season's plews become money.", 360, True, IMG["rendezvous"], 0, 4),
+    ("south_bank_spring", "The South Bank", "The bench above the river again, the snow gone to mud. The river is loud now, brown and rising.", 64, False, IMG["spring"], 25, 47),
+    ("green_river", "Green River", "Over the mountains to the summer rendezvous: the fur company's tents, hundreds of lodges, horse races, whiskey and news. Here the season's plews become money.", 360, True, IMG["rendezvous"], 0, 4),
 ]
 
 
@@ -85,14 +92,14 @@ EVENTS = [
      "Your father calls a halt where the river comes out of the rock. Four men, you, eleven horses and a hundred and twenty pounds of iron traps. Baptiste, who has trapped these mountains since before you were born, sits his horse and looks at the water a long time before he says anything. 'Beaver,' he says at last. 'And people. Both.'",
      [ch("Help your father make camp", "You cut poles, picket the horses and carry water. Your father does not say anything, which from him is approval.", father=2, spirits=2, days=1),
       ch("Walk the river with Baptiste", "Baptiste walks slowly and talks less. By dark you have seen three beaver slides, an old fire ring, and the place where a deer crossed this morning.", flags="with_baptiste", days=1)]),
-    ("p_sign_mouth", "canyon_mouth", "Sign by the Water", IMG["meadow"], "story", "",
+    ("p_sign_mouth", "canyon_mouth", "Sign by the Water", with_layers("meadow", "moccasin-print"), "story", "",
      "Down the mud of a slide worn smooth by beaver runs a line of prints: moccasins, small, the toes turned in, a little water standing in each. Baptiste crouches and waits for you to tell him what they mean.",
      [ch("Read them: one person, a day old, to the water", "'Good,' Baptiste says. 'A woman, I think, carrying something. Arapaho cut, maybe. This is their country.' He covers the nearest print with his hand as if to keep it.", spirits=2, flags="learned_sign1", days=1),
       ch("Set traps at the slide straight away", "You catch two beaver by morning. You also put your traps across someone's path to the water. Baptiste pulls them without a word.", plews=2, arapaho=-1, flags="careless_once", days=1),
       ch("Ask your father what it means", "Your father glances at them and back at you. 'Look first,' he says. 'Then ask.' It is all he says about it all week.", father=1, days=1)]),
 
     # ---- The Beaver Meadows ------------------------------------------------
-    ("p_whose_meadow", "beaver_meadows", "Whose Meadow", IMG["meadow"], "story", "",
+    ("p_whose_meadow", "beaver_meadows", "Whose Meadow", with_layers("meadow", "arapaho-camp"), "story", "",
      "The best meadow on the river has a camp at its lower end: three lodges, horses, smoke, a rack of drying meat. An Arapaho family hunting the fall. They have seen you; nobody pretends otherwise. Your father looks at the beaver sign, at the lodges, and at you.",
      [ch("Ask leave, with a gift of tobacco and powder", "Your father does the talking, with his hands and twenty words of Arapaho. The old man takes the tobacco and gives you the upper ponds. His granddaughter laughs at your Arapaho, which is fair.", ammo=-5, arapaho=4, father=1, flags="asked_leave", days=2),
       ch("Trap the far end quietly", "You take beaver from the upper ponds for three days. On the fourth morning two of your traps are gone and the camp is gone with them.", plews=6, arapaho=-3, flags="trapped_quiet", days=3),
@@ -108,7 +115,7 @@ EVENTS = [
       ch("Wait for a warm spell", "It comes, after four cold days of eating and waiting.", food=-4, spirits=-2, days=4),
       ch("Raise the traps and go down to the plains", "Your father agrees. 'The fur will be there in spring,' he says. 'So will we, if we're careful.'", father=2, days=1)]),
 
-    # ---- Cottonwood Bottoms ------------------------------------------------
+    # ---- The Cottonwoods ---------------------------------------------------
     ("p_hoops", "cottonwood_bottoms", "Plews on the Hoops", IMG["hides"], "story", "",
      "In the cottonwood bottoms you catch up on the hide work. Every plew has to be fleshed clean, laced into a willow hoop, dried in the shade and folded fur in. A poorly dressed plew rots in the pack. Your father inspects your work without comment and sets aside two of your hoops to do again.",
      [ch("Take care over every pelt", "Six days of scraping. Your father says a good plew is worth two poor ones, and for the first time you believe him.", spirits=2, father=2, flags="careful_work", days=6),
@@ -118,7 +125,7 @@ EVENTS = [
      [ch("A grizzly, big, last night: move the horses close", "'Yes,' says Baptiste, already moving. 'And he will come back for the rest.' You picket the horses inside the firelight.", horses=5, flags="learned_sign2,warned_bear"),
       ch("A black bear: nothing to worry about", "Baptiste looks at you and then at the claw marks, and says nothing, and moves the horses himself.", spirits=-2),
       ch("Wolves dragged it", "'Wolves don't leave that,' Baptiste says, pointing at the claw marks. 'Look again.'", spirits=-1)]),
-    ("p_grizzly", "cottonwood_bottoms", "The Bear at the Carcass", IMG["hides"], "story", "",
+    ("p_grizzly", "cottonwood_bottoms", "The Bear at the Carcass", with_layers("hides", "grizzly"), "story", "",
      "At dusk the bear is there, between camp and the horses, tearing at what is left of the elk. It is bigger than any animal you have seen. It knows you are there and does not care.",
      [ch("Wait it out and guard the horses", "It feeds half the night and leaves. One horse breaks its picket and runs; it takes a day to find.", horses=-10, days=1),
       ch("Drive it off with noise and fire", "It runs at you, stops, and runs away. You find out later you were the one shouting loudest.", ammo=-2, health=-6, spirits=4, flags="faced_bear"),
@@ -165,7 +172,7 @@ EVENTS = [
     ("p_cache_kept", "south_bank_spring", "The Cache", IMG["spring"], "story", "cache_kept",
      "You find the place by the cottonwood and the line of the hills, because there is nothing else to find it by. The sod is where you left it. Under it, the powder is dry.",
      [ch("Dig it out", "Dry powder, every keg. Baptiste laughs out loud, the first time all winter.", ammo=25, spirits=6, flags="cache_recovered")]),
-    ("p_cache_blazed", "south_bank_spring", "The Blazed Tree", IMG["spring"], "story", "cache_blazed",
+    ("p_cache_blazed", "south_bank_spring", "The Blazed Tree", with_layers("spring", "cache-robbed"), "story", "cache_blazed",
      "The blaze on the cottonwood is easy to see from a long way off. So is the hole under it: open, the hides torn, most of the powder gone. Tracks lead away east, a week old.",
      [ch("Follow the tracks", "Three days east to a camp of hunters who say they found it fair. You get some of it back, and a lesson for nothing.", ammo=10, health=-6, days=3),
       ch("Let it go", "It was a cache anyone could find. That was the lesson.", spirits=-6)]),
