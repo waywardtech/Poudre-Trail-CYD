@@ -86,10 +86,10 @@ EVENTS = [
      [ch("Help your father make camp", "You cut poles, picket the horses and carry water. Your father does not say anything, which from him is approval.", father=2, spirits=2, days=1),
       ch("Walk the river with Baptiste", "Baptiste walks slowly and talks less. By dark you have seen three beaver slides, an old fire ring, and the place where a deer crossed this morning.", flags="with_baptiste", days=1)]),
     ("p_sign_mouth", "canyon_mouth", "Sign by the Water", IMG["meadow"], "story", "",
-     "At the edge of a slide worn smooth by beaver, there is a print in the mud: a moccasin, small, the toe turned in. The edges are still sharp. Baptiste crouches and waits for you to tell him what it means.",
-     [ch("Read it: one person, a day old, going upriver", "'Good,' Baptiste says. 'A woman, I think, carrying something. Arapaho cut, maybe. This is their country.' He covers the print with his hand as if to keep it.", spirits=2, flags="learned_sign1", days=1),
+     "Down the mud of a slide worn smooth by beaver runs a line of prints: moccasins, small, the toes turned in, a little water standing in each. Baptiste crouches and waits for you to tell him what they mean.",
+     [ch("Read them: one person, a day old, to the water", "'Good,' Baptiste says. 'A woman, I think, carrying something. Arapaho cut, maybe. This is their country.' He covers the nearest print with his hand as if to keep it.", spirits=2, flags="learned_sign1", days=1),
       ch("Set traps at the slide straight away", "You catch two beaver by morning. You also put your traps across someone's path to the water. Baptiste pulls them without a word.", plews=2, arapaho=-1, flags="careless_once", days=1),
-      ch("Ask your father what it means", "Your father glances at it and back at you. 'Look first,' he says. 'Then ask.' It is all he says about it all week.", father=1, days=1)]),
+      ch("Ask your father what it means", "Your father glances at them and back at you. 'Look first,' he says. 'Then ask.' It is all he says about it all week.", father=1, days=1)]),
 
     # ---- The Beaver Meadows ------------------------------------------------
     ("p_whose_meadow", "beaver_meadows", "Whose Meadow", IMG["meadow"], "story", "",
