@@ -6,6 +6,11 @@ import_art.py. This writes the 2x and 4x levels from the accepted 1280x960 base:
   data/v2/map/z2.raw   640x480  RGB565 little-endian, row-major (SD: /v2/map/)
   data/v2/map/z4.raw  1280x960  RGB565 little-endian, row-major
 
+The base has no roads; the roads, the bridge and "Overland Road" are the layer
+roads-1862. The game shows them from 1862, when the stage road came through, so
+each level is written twice: z2.raw and z2+roads-1862.raw, and so on (the 1x map
+is 20-trail-map+roads-1862.raw in scenes/).
+
 The game reads a 320x240 window out of the level it is showing, one row at a time.
 
 Usage: python tools/v2/make_map_zoom.py [path/to/20-trail-map_base.png]
@@ -33,12 +38,19 @@ def main():
     if base.size != (1280, 960):
         sys.exit(f"expected a 1280x960 map, got {base.size[0]}x{base.size[1]}")
     os.makedirs(OUT, exist_ok=True)
-    for z in (2, 4):
-        img = base if z == 4 else base.resize((320 * z, 240 * z), Image.LANCZOS)
-        path = os.path.join(OUT, f"z{z}.raw")
-        with open(path, "wb") as f:
-            f.write(rgb565_le(img))
-        print(f"{path}: {img.size[0]}x{img.size[1]}, {os.path.getsize(path)} bytes")
+    variants = {"": base}
+    roads = os.path.join(os.path.dirname(src), "layers", "20-trail-map_layer-roads-1862.png")
+    if os.path.exists(roads):
+        with_roads = base.convert("RGBA")
+        with_roads.alpha_composite(Image.open(roads).convert("RGBA"))
+        variants["+roads-1862"] = with_roads.convert("RGB")
+    for suffix, src_img in variants.items():
+        for z in (2, 4):
+            img = src_img if z == 4 else src_img.resize((320 * z, 240 * z), Image.LANCZOS)
+            path = os.path.join(OUT, f"z{z}{suffix}.raw")
+            with open(path, "wb") as f:
+                f.write(rgb565_le(img))
+            print(f"{path}: {img.size[0]}x{img.size[1]}, {os.path.getsize(path)} bytes")
 
 
 if __name__ == "__main__":

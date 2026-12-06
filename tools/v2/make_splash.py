@@ -10,9 +10,8 @@ imported masters in art/v2/65-splash (see import_art.py), and writes:
   V2_SPLASH565   the 320x240 painting with the drawn wordmark over it, RGB565
   V2_SPLASH_LPS  its loops (stars, smoke) in the board's loop format (LPS1)
 
-The subtitle layer is left out until the artist redraws it with the new dates
-("The Cache la Poudre, 1836 to today"); the firmware draws the dates as text under
-the wordmark meanwhile. Set USE_SUBTITLE when the new layer is imported.
+The subtitle layer ("The Cache la Poudre, 1836 to today", round 8) is drawn in too.
+With USE_SUBTITLE off, the firmware would need to set the dates as text instead.
 """
 import os, sys
 import numpy as np
@@ -23,7 +22,7 @@ sys.path.insert(0, HERE)
 import import_art as ia  # noqa: E402
 
 A = "65-splash"
-USE_SUBTITLE = False
+USE_SUBTITLE = True
 OUT = os.path.join(ia.ROOT, "include", "v2_splash.h")
 
 

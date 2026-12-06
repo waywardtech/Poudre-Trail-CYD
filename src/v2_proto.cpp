@@ -24,7 +24,8 @@
 //   state          print the mode, screen and touch targets
 //   splash N       show the start-up screen in state N (0-4) until tapped
 //   snow on|off|auto   force the falling snow
-//   put PATH SIZE  write the next SIZE bytes to PATH on the card; rm PATH deletes it
+//   put PATH SIZE  write the next SIZE bytes to PATH on the card; rm PATH deletes it;
+//   mv FROM TO renames it
 #ifdef V2_PROTO
 
 #include <Arduino.h>
@@ -178,10 +179,13 @@ struct ArtLoop {
     uint8_t frames = 0, fps = 8, mode = 0;
     std::vector<const uint8_t*> fr;          // each frame: w * h * 3 bytes, RGB565 lo, hi, alpha
     bool owned = true;                       // frames were malloc'd (the splash's are in flash)
+    bool streamed = false;                   // too big to hold: the current frame is read from the card
+    uint32_t fileOff = 0;                    // ... starting here in the open .lps file
+    uint8_t* buf = nullptr;                  // ... into this
     int cur = 0, dir = 1, dx = 0;            // dx: the sway's offset now
     uint8_t amp = 255;                       // the flicker's strength now
     uint32_t next = 0, tick = 0;
-    const uint8_t* frame() const { return fr[cur]; }
+    const uint8_t* frame() const { return streamed ? buf : fr[cur]; }
     // The frame's colour and alpha over pixel (c, r) of the box, after sway and flicker.
     inline bool at(int c, int r, uint16_t& color, uint8_t& a) const {
         int sc = c - dx;
@@ -194,6 +198,7 @@ struct ArtLoop {
     }
 };
 static constexpr int SWAY_PAD = 2;           // must match tools/v2/import_art.py
+static constexpr size_t RAM_FRAMES = 40 * 1024;   // a scene's loop frames held in memory; the rest stream
 static std::vector<ArtLoop*> artLoops;       // the open scene's loops
 static std::vector<Patch*> livePatches;      // the patches renderRows keeps up to date
 static std::vector<ArtLoop*> splashLoops;    // the painted splash's, from flash
@@ -512,12 +517,27 @@ static std::vector<Patch*>& curPatches() { return splashOn ? splashPatches : liv
 static void freeLoop(ArtLoop* L) {
     free(L->p.px); free(L->p.fin);
     if (L->owned) for (const uint8_t* f : L->fr) free((void*)f);
+    free(L->buf);
     delete L;
 }
+
+static File loopFile;                        // open while a scene has streamed loops
 
 static void freeArtLoops() {
     for (ArtLoop* L : artLoops) freeLoop(L);
     artLoops.clear();
+    if (loopFile) loopFile.close();
+}
+
+// Read a streamed loop's current frame from the card. A failed read twice means
+// the card is going: the main loop then shows the splash.
+static bool readStreamedFrame(ArtLoop* L) {
+    const size_t fbytes = (size_t)L->p.w * L->p.h * 3;
+    const uint32_t at = L->fileOff + (uint32_t)L->cur * fbytes;
+    for (int tries = 0; tries < 2; ++tries)
+        if (loopFile && loopFile.seek(at) && loopFile.read(L->buf, fbytes) == (int)fbytes) return true;
+    cardLost = true;
+    return false;
 }
 
 // One loop from its 12-byte header. Its patch buffers are allocated here; the
@@ -551,34 +571,48 @@ static void loadArtLoops(const String& slug) {
     if (!f) return;
     char magic[4];
     int n = (f.read((uint8_t*)magic, 4) == 4 && !memcmp(magic, "LPS1", 4)) ? f.read() : 0;
+    size_t ramUsed = 0;
+    bool streamed = false;
     for (int i = 0; i < n; ++i) {
         uint8_t hd[12];
         if (f.read(hd, 12) != 12) break;
         const size_t bytes = (size_t)(hd[4] | (hd[5] << 8)) * (hd[6] | (hd[7] << 8)) * 3 * hd[8];
         ArtLoop* L = newLoop(hd, true);
-        // One allocation per frame (a few KB each), so a fragmented heap still fits them.
         const size_t fbytes = L ? (size_t)L->p.w * L->p.h * 3 : 0;
-        bool ok = L != nullptr, mem = true;
-        for (int k = 0; ok && k < L->frames; ++k) {
+        const uint32_t start = f.position();
+        // Frames are held in memory, one allocation each, while the scene's total
+        // stays inside RAM_FRAMES; a loop past that, or one that doesn't fit, keeps
+        // one frame in memory and reads each next one from the card as it steps.
+        bool ok = L != nullptr, inRam = L && ramUsed + bytes <= RAM_FRAMES;
+        for (int k = 0; ok && inRam && k < L->frames; ++k) {
             uint8_t* d = (uint8_t*)malloc(fbytes);
-            if (!d) { ok = mem = false; break; }
+            if (!d) { inRam = false; break; }
             L->fr.push_back(d);
-            const uint32_t at = f.position();
             int got = f.read(d, fbytes);
-            if (got != (int)fbytes && f.seek(at)) got = f.read(d, fbytes);   // retry a short read once
+            if (got != (int)fbytes && f.seek(start + k * fbytes)) got = f.read(d, fbytes);   // retry once
             ok = got == (int)fbytes;
+        }
+        if (ok && L && !inRam) {
+            for (const uint8_t* d : L->fr) free((void*)d);
+            L->fr.clear();
+            L->streamed = true;
+            L->fileOff = start;
+            L->buf = (uint8_t*)malloc(fbytes);
+            ok = L->buf && f.seek(start) && f.read(L->buf, fbytes) == (int)fbytes;
         }
         if (!ok) {
             Serial.printf("[V2] loop %d of %s left out (%u bytes, %s, largest block %u)\n", i, slug.c_str(),
-                          (unsigned)bytes, !L ? "no room for its box" : !mem ? "no memory" : "card read failed",
+                          (unsigned)bytes, !L ? "no room for its box" : "no memory or card read failed",
                           (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
             if (L) freeLoop(L);
-            if (!L && f.seek(f.position() + bytes)) continue;
-            break;                            // out of memory or a short file: stop here
+            if (f.seek(start + bytes)) continue;
+            break;
         }
+        if (L->streamed) streamed = true; else ramUsed += bytes;
+        f.seek(start + bytes);
         artLoops.push_back(L);
     }
-    f.close();
+    if (streamed) loopFile = f; else f.close();
     // The 8-bit heap is what loops, layers and snow can use; the rest is 32-bit-only RAM.
     Serial.printf("[V2] %u loop(s) for %s, 8-bit heap %u, largest block %u\n", (unsigned)artLoops.size(),
                   slug.c_str(), (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT),
@@ -640,6 +674,7 @@ static void drawArtLoops() {
         const uint32_t step = 1000 / L->fps;
         L->next = (now - L->next > 4 * step) ? now + step : L->next + step;
         ++L->tick;
+        const int before = L->cur;
         switch (L->mode) {
         case 1:                                        // pingpong
             if (L->frames > 1) {
@@ -662,6 +697,7 @@ static void drawArtLoops() {
         default:
             if (L->frames > 1) L->cur = (L->cur + 1) % L->frames;
         }
+        if (L->streamed && L->cur != before && !readStreamedFrame(L)) continue;
         const Patch& p = L->p;
         for (int r = 0; r < p.h; ++r)
             for (int c = 0; c < p.w; ++c) {
@@ -957,28 +993,37 @@ static String sceneFor(const Snapshot& s) {
 }
 
 // slug is the painting, then any layers it should show: "22-p-beaver-meadow+arapaho-camp".
-static String sceneBase;
+static String sceneBase, scenePath;
 static bool openScene(const String& slug) {
     snowWanted = wantedSlug.startsWith("24-p-cache");   // brief 24: the snowstorm at the cache
     bool snowChanged = setSnow(snowForce >= 0 ? snowForce == 1 : snowWanted);
     if (slug == sceneSlug && bgFile && !snowChanged) return false;
-    std::vector<String> layerIds;
     int plus = slug.indexOf('+');
     String base = plus < 0 ? slug : slug.substring(0, plus);
-    for (int at = plus; at >= 0;) {
-        int nx = slug.indexOf('+', at + 1);
-        layerIds.push_back(slug.substring(at + 1, nx < 0 ? slug.length() : nx));
-        at = nx;
+    // A painting with its layers is normally a scene of its own on the card
+    // ("SLUG+ID.raw", made by import_art.py), so the layers cost no memory. Only
+    // when that file is missing are the layers blended in as the painting is read.
+    std::vector<String> layerIds;
+    String path = "/v2/scenes/" + slug + ".raw";
+    if (plus >= 0 && !SD.exists(path)) {
+        path = "/v2/scenes/" + base + ".raw";
+        for (int at = plus; at >= 0;) {
+            int nx = slug.indexOf('+', at + 1);
+            layerIds.push_back(slug.substring(at + 1, nx < 0 ? slug.length() : nx));
+            at = nx;
+        }
     }
     loadLayers(base, layerIds);
     sceneSlug = slug;
-    if (base == sceneBase && bgFile && !snowChanged) return true;   // same painting, other layers
-    if (bgFile) bgFile.close();
+    if (path != scenePath || !bgFile || snowChanged) {
+        if (bgFile) bgFile.close();
+        scenePath = path;
+        bgFile = SD.open(path);
+        if (!bgFile || bgFile.size() != (uint32_t)W * H * 2)
+            Serial.printf("[V2] scene missing or wrong size: %s\n", path.c_str());
+    }
+    if (base == sceneBase && !snowChanged) return true;   // same painting: keep its loops running
     sceneBase = base;
-    String path = "/v2/scenes/" + base + ".raw";
-    bgFile = SD.open(path);
-    if (!bgFile || bgFile.size() != (uint32_t)W * H * 2)
-        Serial.printf("[V2] scene missing or wrong size: %s\n", path.c_str());
     loopsOn = base == "02-laporte";
     if (loopsOn) initBirds();
     loadArtLoops(base);
@@ -1636,17 +1681,31 @@ static void drawMapOverlayInto(int sy, int rows) {
     strip->unloadFont();
 }
 
+// The year of the game's date ("Sep 16, 1836"), or 1864 if it has none.
+static int mapYear() {
+    const std::string& d = snap.dateLabel;
+    for (size_t i = d.size(); i >= 4; --i)
+        if (isdigit((unsigned char)d[i - 1]) && isdigit((unsigned char)d[i - 2]) && isdigit((unsigned char)d[i - 3]) &&
+            isdigit((unsigned char)d[i - 4]))
+            return atoi(d.substr(i - 4, 4).c_str());
+    return 1864;
+}
+
 static void renderMap() {
     uint32_t t0 = millis();
     clampMap();
     layoutMap();
     buildMapHits();
-    const char* path = mz == 1 ? "/v2/scenes/20-trail-map.raw" : mz == 2 ? "/v2/map/z2.raw" : "/v2/map/z4.raw";
+    // The roads, the bridge and "Overland Road" are on the map from 1862, when the
+    // stage road came through; before that the valley has none.
+    const String stem = mz == 1 ? "/v2/scenes/20-trail-map" : mz == 2 ? "/v2/map/z2" : "/v2/map/z4";
+    String path = stem + ".raw";
+    if (mapYear() >= 1862 && SD.exists(stem + "+roads-1862.raw")) path = stem + "+roads-1862.raw";
     const int mw = W * mz;
     File f = SD.open(path);
     if (!f || f.size() != (uint32_t)mw * H * mz * 2) {
         if (f) f.close();
-        Serial.printf("[V2] map level missing: %s\n", path);
+        Serial.printf("[V2] map level missing: %s\n", path.c_str());
         if (mz > 1) { mz = 1; mox = moy = 0; renderMap(); return; }
         T->fillScreen(C_BLACK);
         T->setTextFont(1); T->setTextColor(C_WHITE, C_BLACK);
@@ -1924,6 +1983,11 @@ static void handleCommand(String c) {
         }
         Serial.printf("[V2] snow %s, heap=%u\n", snowFin ? "falling" : "off", (unsigned)ESP.getFreeHeap());
     }
+    else if (c.startsWith("mv ")) {             // mv FROM TO: rename a file on the card
+        int sp = c.indexOf(' ', 3);
+        String from = c.substring(3, sp), to = c.substring(sp + 1);
+        Serial.printf("MV %s %s\n", sp > 0 && SD.rename(from, to) ? "OK" : "FAIL", to.c_str());
+    }
     else if (c.startsWith("rm ")) {             // rm PATH: delete a file on the card (test files)
         String path = c.substring(3);
         Serial.printf("RM %s %s\n", SD.remove(path) ? "OK" : "FAIL", path.c_str());
@@ -1983,9 +2047,7 @@ static void buildSplash() {
     ops.clear(); hits.clear(); pressedHit = -1;
     scrim = Scrim{};
     textTop = 160;                                // the stars and smoke move above the status panel
-    // The wordmark is in the painting. Until the artist's subtitle with the new
-    // dates arrives, the dates are set here, under it.
-    opText(FONT_LABEL, "THE CACHE LA POUDRE, 1836 TO TODAY", W / 2, 72, C_WHITE, TC_DATUM);
+    // The wordmark and the subtitle ("The Cache la Poudre, 1836 to today") are in the painting.
     // Status panel: a card icon, the state, and what to do.
     const int py = 168;
     opFill(0, py - 8, W, H - py + 8, C_BLACK, 215);
@@ -2021,7 +2083,7 @@ static void renderSplash() {
 static CardState checkCard() {
     if (bgFile) bgFile.close();
     bgFile = File();
-    sceneSlug = "";
+    sceneSlug = ""; sceneBase = ""; scenePath = "";
     SD.end();
     if (!cyd::sdBegin(sdHz) && !cyd::sdBegin(sdHz = 4000000)) return CARD_NONE;
     const char* need[] = {"/v2/scenes/01-cover.raw", "/v2/scenes/02-laporte.raw", "/v2/bird.spr"};
@@ -2054,7 +2116,7 @@ static void leaveSplash() {
     splashOn = false;
     cardLost = false;
     lastTopKey = "";
-    sceneSlug = "";
+    sceneSlug = ""; sceneBase = ""; scenePath = "";
     if (resumeAfterSplash) {
         resumeAfterSplash = false;
         if (mapVisible) renderMap(); else show(screen);

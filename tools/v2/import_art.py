@@ -13,6 +13,7 @@ brief, then:
   data/v2/scenes/NN-slug.raw         320x240 RGB565 little-endian, row-major (SD: /v2/scenes/)
   data/v2/scenes/NN-slug.png         the same 320x240 image, for checking on a PC
   data/v2/loops/NN-slug.lps          the loops at device scale, for the board (SD: /v2/loops/)
+  data/v2/scenes/NN-slug+ID.raw      the painting with optional layer ID over it, as its own scene
   art/v2/IMPORT-<round>.md           what passed, what was held back and why
 
 Loops must be 4 to 12 full-canvas RGBA frames each. Layers are held for a visual review. The device files the
@@ -20,7 +21,7 @@ artist may include under device/ are never used: this script makes the device fi
 so their format always matches the firmware. PSD/ORA masters stay out of the repo
 (shared drive). Needs Pillow and numpy.
 """
-import argparse, os, re, shutil, sys
+import argparse, glob, os, re, shutil, sys
 import numpy as np
 from PIL import Image
 
@@ -108,8 +109,6 @@ def headroom_shift(asset):
 # 3 code-sway (rocks a few pixels side to side; the box is padded by SWAY_PAD on
 # each side) and 4 code-flicker (its strength wavers). code-drift needs a path the
 # brief doesn't give, so it is written as a still frame.
-# A static layer (data/v2/layers/NN-slug_layer-ID.lps) is the same file with one
-# entry of one frame at fps 0: the board blends it into the painting.
 LOOP_MODES = {"loop": 0, "pingpong": 1, "random": 2, "code-sway": 3, "code-flicker": 4}
 SWAY_PAD = 2
 
@@ -207,26 +206,6 @@ def write_loops(a, loops, frames_dir, table):
     return notes
 
 
-def write_layers(a, layers, src_dir):
-    """data/v2/layers/<a>_layer-<id>.lps for each layer PNG found in src_dir. Returns notes."""
-    d = os.path.join(ROOT, "data", "v2", "layers")
-    os.makedirs(d, exist_ok=True)
-    notes = []
-    for ly in layers:
-        src = os.path.join(src_dir, f"{a}_layer-{ly}.png")
-        path = os.path.join(d, f"{a}_layer-{ly}.lps")
-        if not os.path.exists(src):
-            continue
-        entry, box = device_entry([Image.open(src).convert("RGBA")], a, 0, 0)
-        if not entry:
-            notes.append(f"layer `{ly}`: {box}; not converted")
-            continue
-        open(path, "wb").write(b"LPS1" + bytes([1]) + entry)
-        x0, y0, w, h = box
-        notes.append(f"layer `{ly}`: {w}x{h} at {x0},{y0}")
-    return notes
-
-
 # The splash is built into the firmware (it must show with no card), by
 # tools/v2/make_splash.py from art/v2/65-splash; nothing goes on the card for it.
 FIRMWARE_ONLY = {"65-splash"}
@@ -251,8 +230,25 @@ def write_device(a):
     loops = [lp for lp in brief if lp in have] + sorted(have - set(brief))   # the brief's order
     notes = write_loops(a, loops, fdir, read_loop_table(os.path.join(src, f"{a}_loops.csv"))) \
         if loops else write_loops(a, [], src, {})
+    # Each optional layer becomes a scene of its own: the painting with the layer
+    # over it, at the master size, then made into a device copy like the base. The
+    # board streams it from the card like any scene, so a layer costs no memory.
+    # An event asks for it as "v2:SLUG+ID|FALLBACK" (the file is SLUG+ID.raw).
+    for f in glob.glob(os.path.join(scenes, f"{a}+*")):
+        os.remove(f)
     if os.path.isdir(ldir):
-        notes += write_layers(a, sorted(f[len(a) + 7:-4] for f in os.listdir(ldir) if f.endswith(".png")), ldir)
+        base = Image.open(os.path.join(src, f"{a}_base.png")).convert("RGBA")
+        for f in sorted(os.listdir(ldir)):
+            if not f.endswith(".png"):
+                continue
+            ly = f[len(a) + 7:-4]
+            img = base.copy()
+            img.alpha_composite(Image.open(os.path.join(ldir, f)).convert("RGBA"))
+            dev = device_image(img, a)
+            with open(os.path.join(scenes, f"{a}+{ly}.raw"), "wb") as out:
+                out.write(rgb565_le(dev))
+            dev.save(os.path.join(scenes, f"{a}+{ly}.png"))
+            notes.append(f"layer `{ly}`: scene {a}+{ly}.raw")
     return notes
 
 
@@ -263,6 +259,10 @@ def rebuild_device():
             continue
         notes = write_device(a)
         print(f"{a}{' (headroom)' if a in HEAD_TOP else ''}" + "".join(f"\n  {n}" for n in notes))
+
+
+# Moving parts the brief lists that the game draws in code, so no frames are delivered.
+DRAWN_BY_GAME = {"24-p-cache": {"snow"}}
 
 
 def check_asset(src, num, slug, loops, layers):
@@ -285,7 +285,8 @@ def check_asset(src, num, slug, loops, layers):
     for lp in loops:
         frames = sorted(f for f in files if re.fullmatch(re.escape(f"{a}_loop-{lp}_f") + r"\d\d\.png", f))
         if not frames:
-            notes.append(f"loop `{lp}`: not delivered")
+            if lp not in DRAWN_BY_GAME.get(a, ()):
+                notes.append(f"loop `{lp}`: not delivered")
             continue
         sizes = {Image.open(os.path.join(ex, f)).size for f in frames}
         single = (table.get(lp, {}).get("mode") or "").strip().startswith("code-")

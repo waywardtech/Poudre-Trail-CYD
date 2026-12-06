@@ -37,15 +37,19 @@ Measured on 2026-12-06 with painting 21:
 | 21's three loops (25x37, 63x19, 12x27; 8 frames each) | 69 KB used, 34 KB left |
 | Falling snow (painting 24) | needs 41 KB, in 480-byte pieces |
 
-Each loop and layer is stored in small pieces (a frame, a row), so a heap in pieces
-still holds them. What doesn't fit is left out, logged, and the painting shows still
-there.
+Frames held in memory are stored one allocation each, and snow one lane at a time, so
+a heap in pieces still holds them. A loop that can neither be held nor streamed is left
+out, logged, and the painting shows still there.
 
-**The budget for one painting.** A loop costs `w x h x (4 + 3 x frames)` bytes and a layer
-`w x h x 3`, where w and h are its box in device pixels (a quarter of the master's).
-Keep a painting's loops and layers under **70 KB**, and under **50 KB** for a painting
-that also snows (24). As a guide, a 64 x 48 loop of 8 frames is 86 KB on its own; most
-loops should be far smaller, as 21's are.
+**What the art can use.** A loop costs `w x h x 4` bytes for its box (the painting and
+the finished pixels behind it) plus its frames, `w x h x 3` each, where w and h are the
+box in device pixels (a quarter of the master's). A scene keeps up to 40 KB of frames in
+memory; a loop past that keeps one frame in memory and reads each next one from the card
+as it plays, which costs a short card read per step. Optional layers cost nothing: the
+import makes each painting-plus-layer its own scene on the card (`SLUG+ID.raw`). So the
+limits are the brief's (each loop's movement within 256 x 192 at master size), and a
+painting with more than three loops, or loops that all stream, is worth a look on the
+board. For 24, which snows, keep the loops small: snow needs 41 KB of its own.
 
 To check snow with loops: open the scene and send `snow on`. The log says `snow on` with
 the heap left, or `no memory for snow (n of 80 lanes ...)` if it would not fit.
