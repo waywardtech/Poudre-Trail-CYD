@@ -163,6 +163,20 @@ static Patch smoke = {V2_SMOKE_X, V2_SMOKE_Y, V2_SMOKE_W, V2_SMOKE_H, nullptr, n
 static Patch win   = {V2_WINDOW_X, V2_WINDOW_Y, V2_WINDOW_W, V2_WINDOW_H, nullptr, nullptr};
 static Patch* patches[] = {&sky, &smoke, &win};
 
+// The artist's loops (/v2/loops/SLUG.lps, made by tools/v2/import_art.py): a box at
+// device scale and every frame's colour and alpha, held in RAM while the scene is open
+// so playing them never touches the card. Each one is a patch, like the code loops.
+struct ArtLoop {
+    Patch p;
+    uint8_t frames = 0, fps = 8, mode = 0;   // mode: 0 loop, 1 pingpong, 2 random
+    uint8_t* data = nullptr;                 // frames * w * h * 3: RGB565 lo, hi, alpha
+    int cur = 0, dir = 1;
+    uint32_t next = 0;
+    const uint8_t* frame() const { return data + (size_t)cur * p.w * p.h * 3; }
+};
+static std::vector<ArtLoop*> artLoops;
+static std::vector<Patch*> livePatches;      // the patches renderRows keeps up to date
+
 // Falling snow (brief 24's storm) is drawn by code: it covers the whole frame, far
 // too big for a patch, which keeps two copies of the painting behind it. Instead
 // each flake falls along one of SNOW_LANES fixed, wind-blown paths, and renderRows
@@ -265,8 +279,8 @@ static uint32_t renderRows(int y0, int y1) {
                 got = bgFile.seek((uint32_t)sy * W * 2) ? bgFile.read((uint8_t*)img, want) : -1;
         }
         if (got != want) { memset(img, 0x10, want); if (bgFile) cardLost = true; }   // missing scene: near black
-        if (loopsOn)
-            for (Patch* p : patches)
+        if (!splashOn)
+            for (Patch* p : livePatches)
                 for (int r = 0; r < rows; ++r) {
                     int yy = sy + r;
                     if (yy < p->y || yy >= p->y + p->h) continue;
@@ -295,6 +309,33 @@ static uint32_t renderRows(int y0, int y1) {
                     else bits &= (uint8_t)~(1 << (yy & 7));
                     snowFin[l * H + yy] = v;
                 }
+        if (!splashOn)      // what was finally pushed behind each loop: painting, scrim, overlay
+            for (Patch* p : livePatches)
+                for (int r = 0; r < rows; ++r) {
+                    int yy = sy + r;
+                    if (yy < p->y || yy >= p->y + p->h) continue;
+                    for (int c = 0; c < p->w; ++c)
+                        p->fin[(yy - p->y) * p->w + c] = __builtin_bswap16(img[r * W + p->x + c]);
+                }
+        if (!splashOn && snowShown)   // the artist's loops at their current frame, behind the overlay
+            for (const ArtLoop* L : artLoops) {
+                const Patch& p = L->p;
+                const uint8_t* fr = L->frame();
+                for (int r = 0; r < rows; ++r) {
+                    int yy = sy + r;
+                    if (yy < p.y || yy >= p.y + p.h || yy >= textTop) continue;
+                    uint8_t a = scrimAlpha(yy);
+                    for (int c = 0; c < p.w; ++c) {
+                        int pi = (yy - p.y) * p.w + c;
+                        const uint8_t* f = fr + pi * 3;
+                        if (!f[2]) continue;
+                        uint16_t base = a ? blend565(p.px[pi], C_BLACK, a) : p.px[pi];
+                        if (p.fin[pi] != base) continue;          // the overlay drew here
+                        uint16_t v = blend565(p.px[pi], f[0] | (f[1] << 8), f[2]);
+                        img[r * W + p.x + c] = __builtin_bswap16(a ? blend565(v, C_BLACK, a) : v);
+                    }
+                }
+            }
         if (snowFin && snowShown && !splashOn)   // the flakes where they are now, so a re-render or a shot keeps them
             for (const Flake& f : flakes)
                 for (int i = 0; i < f.lastLen; ++i) {
@@ -302,14 +343,6 @@ static uint32_t renderRows(int y0, int y1) {
                     if (y < sy || y >= sy + rows) continue;
                     int32_t c = flakePixel(f, y);
                     if (c >= 0) img[(y - sy) * W + snowX(f.lane, y)] = __builtin_bswap16((uint16_t)c);
-                }
-        if (loopsOn)
-            for (Patch* p : patches)
-                for (int r = 0; r < rows; ++r) {
-                    int yy = sy + r;
-                    if (yy < p->y || yy >= p->y + p->h) continue;
-                    for (int c = 0; c < p->w; ++c)
-                        p->fin[(yy - p->y) * p->w + c] = __builtin_bswap16(img[r * W + p->x + c]);
                 }
         if (shotOn) Serial.write((const uint8_t*)img, rows * W * 2);
         T->setSwapBytes(false);     // strip is already in panel byte order
@@ -432,6 +465,77 @@ static void drawWindow(uint32_t frame) {
     for (int i = 0; i < win.w * win.h; ++i)
         compose[i] = blend565(win.px[i], 0xFE8F, (uint8_t)(glow * 170));
     pushClipped(win, win.x, win.y, win.w, win.h);
+}
+
+// --- The artist's loops --------------------------------------------------------
+static void freeArtLoops() {
+    for (ArtLoop* L : artLoops) { free(L->p.px); free(L->p.fin); free(L->data); delete L; }
+    artLoops.clear();
+}
+
+// Read /v2/loops/SLUG.lps if the card has one. A loop that doesn't fit in memory
+// is left out, and the painting shows still there.
+static void loadArtLoops(const String& slug) {
+    freeArtLoops();
+    const String path = "/v2/loops/" + slug + ".lps";
+    if (!SD.exists(path)) return;             // most scenes have none (and open() would log an error)
+    File f = SD.open(path);
+    if (!f) return;
+    char magic[4];
+    int n = (f.read((uint8_t*)magic, 4) == 4 && !memcmp(magic, "LPS1", 4)) ? f.read() : 0;
+    for (int i = 0; i < n; ++i) {
+        uint8_t hd[12];
+        if (f.read(hd, 12) != 12) break;
+        ArtLoop* L = new ArtLoop;
+        L->p = {hd[0] | (hd[1] << 8), hd[2] | (hd[3] << 8), hd[4] | (hd[5] << 8), hd[6] | (hd[7] << 8), nullptr, nullptr};
+        L->frames = hd[8]; L->fps = max<uint8_t>(1, hd[9]); L->mode = hd[10];
+        const size_t px = (size_t)L->p.w * L->p.h, bytes = px * 3 * L->frames;
+        bool fits = L->frames && px && px <= sizeof(compose) / 2 &&
+                    L->p.x >= 0 && L->p.y >= 0 && L->p.x + L->p.w <= W && L->p.y + L->p.h <= H;
+        if (fits) {
+            L->p.px = (uint16_t*)malloc(px * 2);
+            L->p.fin = (uint16_t*)malloc(px * 2);
+            L->data = (uint8_t*)malloc(bytes);
+        }
+        if (!fits || !L->p.px || !L->p.fin || !L->data || f.read(L->data, bytes) != (int)bytes) {
+            Serial.printf("[V2] loop %d of %s left out (%dx%d, %u frames, heap %u)\n", i, slug.c_str(),
+                          L->p.w, L->p.h, L->frames, (unsigned)ESP.getMaxAllocHeap());
+            free(L->p.px); free(L->p.fin); free(L->data); delete L;
+            if (!fits) f.seek(f.position() + bytes);
+            else break;                       // out of memory or a short file: stop here
+            continue;
+        }
+        L->next = millis() + random(0, 1000 / L->fps);   // loops don't step together
+        artLoops.push_back(L);
+    }
+    f.close();
+    Serial.printf("[V2] %u loop(s) for %s, heap %u\n", (unsigned)artLoops.size(), slug.c_str(),
+                  (unsigned)ESP.getFreeHeap());
+}
+
+// Step each loop whose next frame is due, and push its box.
+static void drawArtLoops() {
+    const uint32_t now = millis();
+    for (ArtLoop* L : artLoops) {
+        if ((int32_t)(now - L->next) < 0) continue;
+        const uint32_t step = 1000 / L->fps;
+        L->next = (now - L->next > 4 * step) ? now + step : L->next + step;
+        if (L->frames > 1) {
+            if (L->mode == 1) {                        // pingpong
+                if (L->cur + L->dir < 0 || L->cur + L->dir >= L->frames) L->dir = -L->dir;
+                L->cur += L->dir;
+            } else if (L->mode == 2) {                 // random, never the same frame twice
+                L->cur = (L->cur + 1 + random(L->frames - 1)) % L->frames;
+            } else L->cur = (L->cur + 1) % L->frames;
+        }
+        const Patch& p = L->p;
+        const uint8_t* fr = L->frame();
+        for (int i = 0; i < p.w * p.h; ++i) {
+            const uint8_t* f = fr + i * 3;
+            compose[i] = f[2] ? blend565(p.px[i], f[0] | (f[1] << 8), f[2]) : p.px[i];
+        }
+        pushClipped(p, p.x, p.y, p.w, p.h);
+    }
 }
 
 // --- Snow --------------------------------------------------------------------
@@ -717,6 +821,10 @@ static bool openScene(const String& slug) {
         Serial.printf("[V2] scene missing or wrong size: %s\n", path.c_str());
     loopsOn = slug == "02-laporte";
     if (loopsOn) initBirds();
+    loadArtLoops(slug);
+    livePatches.clear();
+    if (loopsOn) livePatches.assign(std::begin(patches), std::end(patches));
+    for (ArtLoop* L : artLoops) livePatches.push_back(&L->p);
     return true;
 }
 
@@ -1893,6 +2001,7 @@ void run(TFT_eSPI& tft, GameEngine& game) {
             drawSmoke(frame);
             drawWindow(frame);
         }
+        if (!splashOn && !artLoops.empty() && !mapVisible && screen != S_HOUSEHOLD) drawArtLoops();
         if (!splashOn && snowFin && snowShown && !mapVisible) drawSnow();
         busyUs += micros() - f0; ++frames;
 

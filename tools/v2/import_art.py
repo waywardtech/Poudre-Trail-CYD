@@ -3,18 +3,19 @@
 
     python tools/v2/import_art.py <unzipped delivery>/poudre-trail-v2-art --round r2
 
-For each of the 20 briefs it checks the delivery against the brief, then:
+For each brief (01-20, and the expansion's 21-65) it checks the delivery against the
+brief, then:
 
   art/v2/NN-slug/NN-slug_base.png    the 1280x960 painting (kept in the repo)
   art/v2/NN-slug/NN-slug_thumb.jpg   the artist's thumbnail
-  art/v2/NN-slug/NN-slug_loops.csv   the artist's loop table, for reference
+  art/v2/NN-slug/NN-slug_loops.csv   the artist's loop table
+  art/v2/NN-slug/loops/              the loop frames, full canvas, as delivered
   data/v2/scenes/NN-slug.raw         320x240 RGB565 little-endian, row-major (SD: /v2/scenes/)
   data/v2/scenes/NN-slug.png         the same 320x240 image, for checking on a PC
+  data/v2/loops/NN-slug.lps          the loops at device scale, for the board (SD: /v2/loops/)
   art/v2/IMPORT-<round>.md           what passed, what was held back and why
 
-Loops and event layers are checked against the brief (4 to 12 full-canvas RGBA frames per
-loop) and listed in the report, but not yet converted: the loop converter waits for a
-delivery whose frames pass. Layers are held for a visual review. The device files the
+Loops must be 4 to 12 full-canvas RGBA frames each. Layers are held for a visual review. The device files the
 artist may include under device/ are never used: this script makes the device files,
 so their format always matches the firmware. PSD/ORA masters stay out of the repo
 (shared drive). Needs Pillow and numpy.
@@ -29,6 +30,15 @@ from make_art_brief import ASSETS  # noqa: E402  (brief number -> slug, v1 file,
 
 W, H = 320, 240
 MASTER = (1280, 960)
+
+
+def all_assets():
+    """The first commission (01-20) and the expansion (21-65), as num -> (slug, v1, loops, layers)."""
+    import json
+    assets = dict(ASSETS)
+    for b in json.load(open(os.path.join(ROOT, "tools", "v2", "art_brief", "briefs-expansion.json"), encoding="utf-8")):
+        assets[b["num"]] = (b["slug"], None, list(b.get("loop_ids") or []), list(b.get("layers") or []))
+    return assets
 
 
 def rgb565_le(img):
@@ -79,8 +89,106 @@ def device_image(base, asset=""):
     return img.resize((W, H), Image.LANCZOS)
 
 
+def headroom_shift(asset):
+    """(shift, band) in master rows for a painting in HEAD_TOP, else (0, 0)."""
+    if asset not in HEAD_TOP:
+        return 0, 0
+    head, k = HEAD_TOP[asset], MASTER[1] // H
+    return max(0, HEAD_TARGET - head) * k, max(4, head - 6) * k
+
+
+# --- Loops -------------------------------------------------------------------
+# The board plays each loop from RAM: a small box at device scale and, for every
+# frame, each pixel's colour and alpha. File data/v2/loops/NN-slug.lps (SD:
+# /v2/loops/), little-endian:
+#   "LPS1", u8 loop count, then per loop:
+#   u16 x, y, w, h (device px), u8 frames, u8 fps, u8 mode, u8 0,
+#   then frames * w * h * 3 bytes: RGB565 low byte, high byte, alpha (straight).
+# mode: 0 loop, 1 pingpong, 2 random. The code-* modes of the brief (one frame the
+# game moves) are not played yet; they are written as a still frame.
+LOOP_MODES = {"loop": 0, "pingpong": 1, "random": 2}
+
+
+def read_loop_table(path):
+    rows = {}
+    if os.path.exists(path):
+        import csv
+        for r in csv.DictReader(open(path, encoding="utf-8-sig")):
+            rows[r["loop"].strip()] = r
+    return rows
+
+
+def convert_loops(frames_dir, a, loops, table):
+    """Device loops from the full-canvas RGBA frames in frames_dir. Returns (bytes, notes)."""
+    shift, band = headroom_shift(a)
+    k = MASTER[0] // W
+    out, notes = [], []
+    for lp in loops:
+        files = sorted(f for f in os.listdir(frames_dir)
+                       if re.fullmatch(re.escape(f"{a}_loop-{lp}_f") + r"\d\d\.png", f))
+        if not files:
+            continue
+        frames = [Image.open(os.path.join(frames_dir, f)).convert("RGBA") for f in files]
+        alpha = np.zeros((MASTER[1], MASTER[0]), bool)
+        for fr in frames:
+            alpha |= np.asarray(fr)[:, :, 3] > 0
+        ys, xs = np.nonzero(alpha)
+        if not len(xs):
+            notes.append(f"loop `{lp}`: every frame is empty")
+            continue
+        if shift and ys.min() < band:
+            notes.append(f"loop `{lp}`: reaches into the headroom band; not converted")
+            continue
+        # The device box: the frames' union, in device pixels, after the headroom shift.
+        x0, x1 = xs.min() // k, -(-(xs.max() + 1) // k)
+        y0, y1 = (ys.min() + shift) // k, -(-(ys.max() + 1 + shift) // k)
+        y1 = min(y1, H)
+        w, h = x1 - x0, y1 - y0
+        row = table.get(lp, {})
+        fps = max(1, min(30, int(float(row.get("fps") or 8))))
+        mode = (row.get("mode") or "loop").strip()
+        if mode not in LOOP_MODES:
+            notes.append(f"loop `{lp}`: mode `{mode}` played as a still frame")
+            frames, mode = frames[:1], "loop"
+        data = bytearray()
+        for fr in frames:
+            if shift:
+                moved = Image.new("RGBA", MASTER, (0, 0, 0, 0))
+                moved.paste(fr.crop((0, 0, MASTER[0], MASTER[1] - shift)), (0, shift))
+                fr = moved
+            # Resize with premultiplied alpha, so edges don't pick up the black of
+            # the transparent pixels around them.
+            dev = fr.crop((x0 * k, y0 * k, x1 * k, y1 * k)).convert("RGBa") \
+                    .resize((w, h), Image.LANCZOS).convert("RGBA")
+            px = np.asarray(dev).astype(np.uint16)
+            c = ((px[..., 0] & 0xF8) << 8) | ((px[..., 1] & 0xFC) << 3) | (px[..., 2] >> 3)
+            c[px[..., 3] == 0] = 0
+            rec = np.zeros((h, w, 3), np.uint8)
+            rec[..., 0], rec[..., 1], rec[..., 2] = c & 0xFF, c >> 8, px[..., 3]
+            data += rec.tobytes()
+        out.append(np.array([x0, y0, w, h], "<u2").tobytes()
+                   + bytes([len(frames), fps, LOOP_MODES[mode], 0]) + bytes(data))
+        notes.append(f"loop `{lp}`: {len(frames)} frames at {fps} fps, {w}x{h} at {x0},{y0}")
+    if not out:
+        return None, notes
+    return b"LPS1" + bytes([len(out)]) + b"".join(out), notes
+
+
+def write_loops(a, loops, frames_dir, table):
+    """Write data/v2/loops/<a>.lps (or remove a stale one). Returns notes."""
+    d = os.path.join(ROOT, "data", "v2", "loops")
+    os.makedirs(d, exist_ok=True)
+    blob, notes = convert_loops(frames_dir, a, loops, table)
+    path = os.path.join(d, f"{a}.lps")
+    if blob:
+        open(path, "wb").write(blob)
+    elif os.path.exists(path):
+        os.remove(path)
+    return notes
+
+
 def rebuild_device():
-    """Remake data/v2/scenes/*.raw and *.png from the masters in art/v2."""
+    """Remake data/v2/scenes/*.raw, *.png and data/v2/loops from the masters in art/v2."""
     scenes = os.path.join(ROOT, "data", "v2", "scenes")
     for a in sorted(os.listdir(os.path.join(ROOT, "art", "v2"))):
         base = os.path.join(ROOT, "art", "v2", a, f"{a}_base.png")
@@ -90,7 +198,12 @@ def rebuild_device():
         with open(os.path.join(scenes, f"{a}.raw"), "wb") as f:
             f.write(rgb565_le(dev))
         dev.save(os.path.join(scenes, f"{a}.png"))
-        print(f"{a}{' (headroom)' if a in HEAD_TOP else ''}")
+        fdir = os.path.join(ROOT, "art", "v2", a, "loops")
+        loops = sorted({re.sub(r"_f\d\d\.png$", "", f).split("_loop-")[1] for f in os.listdir(fdir)}) \
+            if os.path.isdir(fdir) else []
+        notes = write_loops(a, loops, fdir, read_loop_table(os.path.join(ROOT, "art", "v2", a, f"{a}_loops.csv"))) \
+            if loops else []
+        print(f"{a}{' (headroom)' if a in HEAD_TOP else ''}" + "".join(f"\n  {n}" for n in notes))
 
 
 def check_asset(src, num, slug, loops, layers):
@@ -163,7 +276,7 @@ def main():
              f"Imported with `tools/v2/import_art.py` from `{os.path.basename(os.path.normpath(src))}`.", "",
              "| Brief | Painting | Held back |", "|---|---|---|"]
     failed = 0
-    for num, (slug, _v1, loops, layers) in sorted(ASSETS.items()):
+    for num, (slug, _v1, loops, layers) in sorted(all_assets().items()):
         if only and num not in only:
             continue
         a = f"{num}-{slug}"
@@ -185,7 +298,18 @@ def main():
         with open(os.path.join(scenes, f"{a}.raw"), "wb") as f:
             f.write(rgb565_le(dev))
         dev.save(os.path.join(scenes, f"{a}.png"))
-        held = notes + [f"loop `{lp}`: meets the format; needs a device converter (not written yet)" for lp in loops_ok]             + [f"layer `{ly}`: delivered; held for visual review" for ly in layers_ok]
+        # Loops: keep the frames with the master, and make the device file.
+        fdir = os.path.join(dst, "loops")
+        if os.path.isdir(fdir):
+            shutil.rmtree(fdir)
+        if loops_ok:
+            os.makedirs(fdir)
+            for f in os.listdir(ex):
+                if any(re.fullmatch(re.escape(f"{a}_loop-{lp}_f") + r"\d\d\.png", f) for lp in loops_ok):
+                    shutil.copyfile(os.path.join(ex, f), os.path.join(fdir, f))
+        loop_notes = write_loops(a, loops_ok, fdir, read_loop_table(os.path.join(ex, f"{a}_loops.csv"))) \
+            if loops_ok else write_loops(a, [], ex, {})
+        held = notes + loop_notes + [f"layer `{ly}`: delivered; held for visual review" for ly in layers_ok]
         lines.append(f"| {a} | imported | {'<br>'.join(held) or '-'} |")
         print(f"{a}: imported; {len(held)} item(s) held back")
     for f in ("README.txt", "sources.csv", "STATUS.json"):
