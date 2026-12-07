@@ -1,5 +1,7 @@
 # Poudre Trail
 
+[![CI](https://github.com/waywardtech/Poudre-Trail-CYD/actions/workflows/ci.yml/badge.svg)](https://github.com/waywardtech/Poudre-Trail-CYD/actions/workflows/ci.yml)
+
 An Oregon Trail-style travel game set in the Cache la Poudre valley of 1864, running on a $15 ESP32 "Cheap Yellow Display".
 
 <table>
@@ -24,8 +26,6 @@ An Oregon Trail-style travel game set in the Cache la Poudre valley of 1864, run
 *These are renders, not photos: `tools/emulator` runs the firmware's own UI code on a PC against a software screen. See [Status / known issues](#status--known-issues).*
 
 You lead a household down the Cache la Poudre in May 1864, from Laporte to the high ground that will become Fort Collins. Over six stops you trade, hunt, rest, and decide how to treat the people you meet: the trader Antoine Janis, Chief Friday and the Arapaho guide Little Willow, station keeper Virginia Slade, the land claimant Mason, and an army surveyor with a blank map. Food, horses, health and morale can end the trip; three separate reputations (Janis, Friday, Mason) and a handful of flags shape which ending you get. The question underneath is who gets to draw the map when the water falls. The whole story is compiled into the firmware, so it plays with no SD card; the card adds animated art and saves.
-
-![Poudre Trail running on a CYD](docs/photo.jpg)
 
 ## What you need
 
@@ -104,7 +104,7 @@ This is v1.0. A redesign with a contemporary interface and larger, animated art 
 
 - **Partly verified on hardware.** On a micro-USB ESP32-2432S028R (ILI9341) the v1.0 build boots, mounts the SD card, initialises touch, and runs the built-in 1864 story (serial log: `[TFT] ... 320x240`, `[TOUCH] init=ok`, `[SD] OK`, `[GAME] route=6 stops`). The pin map, touch calibration, art colour order and button layout were checked on the same board with earlier builds. Not yet watched on the device with this build: a full tap-through (title, events, Continue, travel menu, Camp, Map, paged text), the GIF/PNG art, and save/load.
 - **Old SD cards are ignored.** A card prepared for an earlier build (different CSV columns) is detected at boot and the built-in story is used instead; re-run the SD prep to get the art.
-- **No real photo yet.** `docs/photo.jpg` does not exist, so the image above is a placeholder, and the screenshots are emulator renders. The emulator approximates TFT_eSPI (its real 5x7 font is used, shapes are approximate), and only draws the 2.8" layout.
+- **Emulator screenshots.** The screenshots above are emulator renders (real 5x7 font, approximate shapes, 2.8" layout). The emulator approximates TFT_eSPI (its real 5x7 font is used, shapes are approximate), and only draws the 2.8" layout.
 - **Art needs the SD card.** Without one you get a "No art" placeholder and cannot save. GIF animation speed, memory use and colour order are untested on the device.
 - **Touch calibration is per board.** The numbers are constants in `include/cyd_display.h`; there is no on-screen calibration screen. Taps landing offset or mirrored means editing them.
 - **ST7789 and 3.5" builds are unverified.** Both compile; neither has been confirmed on a real board here.
@@ -125,3 +125,7 @@ python3 tools/make_art.py             # regenerate data/art (needs Pillow)
 The story is plain data: `data/locations.csv`, `data/events.csv`, `data/trades.csv` and `data/events/*.txt`. In `events.csv`, each event has `kind` (`story`, `trail` for random events between stops, or `timed:N` to fire once the day count reaches N), an optional `requiresFlag` expression (`a&!b&c|d` means a AND NOT b AND (c OR d)), and up to three choices with resource, reputation, flag and day changes. `embed_world.py` bakes them into `include/world_data.hpp` so the firmware has them without an SD card.
 
 Hardware layout: LCD on HSPI (SCLK 14, MOSI 13, MISO 12, DC 2, CS 15, backlight 21), touch on its own pins (25, 32, 39, CS 33, read through LovyanGFX's XPT2046 driver), microSD on its own VSPI bus (18, 19, 23, CS 5). The pin map comes from the CYD-Diagnostic project.
+
+## License
+
+[MIT License](LICENSE) © 2026 Daniel Teixeira-Gomes.
