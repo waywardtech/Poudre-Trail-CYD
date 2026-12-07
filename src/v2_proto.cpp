@@ -25,12 +25,13 @@
 //   splash N       show the start-up screen in state N (0-4) until tapped
 //   snow on|off|auto   force the falling snow
 //   put PATH SIZE  write the next SIZE bytes to PATH on the card; rm PATH deletes it;
-//   mv FROM TO renames it
+//   mv FROM TO renames it; ls DIR lists a folder; md5 PATH prints a file's MD5 and size
 #ifdef V2_PROTO
 
 #include <Arduino.h>
 #include <climits>
 #include <set>
+#include <MD5Builder.h>
 #include <SD.h>
 #include <TFT_eSPI.h>
 #include <vector>
@@ -2085,6 +2086,28 @@ static void handleCommand(String c) {
             renderRows(0, H);
         }
         Serial.printf("[V2] snow %s, heap=%u\n", snowFin ? "falling" : "off", (unsigned)ESP.getFreeHeap());
+    }
+    else if (c.startsWith("ls ")) {             // ls DIR: "LS D name" or "LS F name size" per entry, then "LS END"
+        File d = SD.open(c.substring(3));
+        if (d && d.isDirectory())
+            for (File e = d.openNextFile(); e; e = d.openNextFile()) {
+                if (e.isDirectory()) Serial.printf("LS D %s\n", e.name());
+                else Serial.printf("LS F %s %u\n", e.name(), (unsigned)e.size());
+                e.close();
+            }
+        if (d) d.close();
+        Serial.println("LS END");
+    }
+    else if (c.startsWith("md5 ")) {            // md5 PATH: "MD5 hex size PATH", to check the card against the repo
+        String path = c.substring(4);
+        File f = SD.open(path);
+        if (!f || f.isDirectory()) { Serial.printf("MD5 FAIL 0 %s\n", path.c_str()); if (f) f.close(); return; }
+        MD5Builder md5;
+        md5.begin();
+        md5.addStream(f, f.size());
+        md5.calculate();
+        Serial.printf("MD5 %s %u %s\n", md5.toString().c_str(), (unsigned)f.size(), path.c_str());
+        f.close();
     }
     else if (c.startsWith("mv ")) {             // mv FROM TO: rename a file on the card
         int sp = c.indexOf(' ', 3);
