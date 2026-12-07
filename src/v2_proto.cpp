@@ -37,6 +37,7 @@
 #include "cyd_display.h"
 #include "poudre_trail_engine.hpp"
 #include "v2_fonts.h"
+#include "v2_household_art.h"
 #include "v2_scene.h"
 #include "v2_splash.h"
 
@@ -105,10 +106,10 @@ static inline void darkenRow(uint16_t* px, int n, uint8_t a) {
 }
 
 // --- Overlay: what sits on the painting ------------------------------------
-enum OpKind : uint8_t { OP_TEXT, OP_FILL, OP_ARROW };
+enum OpKind : uint8_t { OP_TEXT, OP_FILL, OP_ARROW, OP_ICON };
 struct Op {
     OpKind kind;
-    const uint8_t* font;   // OP_TEXT
+    const uint8_t* data;   // OP_TEXT font or OP_ICON RGB565 plus alpha
     String text;
     int x, y, w, h;        // OP_FILL rect; OP_TEXT anchor; OP_ARROW start (w = length)
     uint16_t color;
@@ -130,6 +131,10 @@ static void opText(const uint8_t* font, const String& s, int x, int y, uint16_t 
 }
 static void opFill(int x, int y, int w, int h, uint16_t c, uint8_t a) {
     ops.push_back({OP_FILL, nullptr, "", x, y, w, h, c, a, 0, y, y + h});
+}
+static void opIcon(int x, int y, const uint8_t* pixels, uint8_t alpha) {
+    ops.push_back({OP_ICON, pixels, "", x, y, household_art::W, household_art::H,
+                   0, alpha, 0, y, y + household_art::H});
 }
 static void opArrow(int x, int y, int len, uint16_t c) {
     ops.push_back({OP_ARROW, nullptr, "", x, y, len, 0, c, 255, 0, y - 5, y + 6});
@@ -269,6 +274,21 @@ static void drawOpsInto(int sy, int rows) {
         case OP_FILL:
             stripBlend(o.x, o.y, o.w, o.h, sy, rows, o.color, o.alpha);
             break;
+        case OP_ICON: {
+            const int first = max(o.y, sy), last = min(o.y + o.h, sy + rows);
+            uint16_t* img = (uint16_t*)strip->getPointer();
+            for (int yy = first; yy < last; ++yy) {
+                const uint8_t* src = o.data + (yy - o.y) * o.w * 3;
+                uint16_t* dest = img + (yy - sy) * W + o.x;
+                for (int xx = 0; xx < o.w; ++xx, src += 3) {
+                    if (!src[2]) continue;
+                    const uint16_t fg = src[0] | (src[1] << 8);
+                    const uint8_t a = (src[2] * o.alpha + 127) / 255;
+                    dest[xx] = __builtin_bswap16(a == 255 ? fg : blend565(__builtin_bswap16(dest[xx]), fg, a));
+                }
+            }
+            break;
+        }
         case OP_ARROW: {
             int y = o.y - sy;
             strip->drawFastHLine(o.x, y, o.w, o.color);
@@ -282,11 +302,11 @@ static void drawOpsInto(int sy, int rows) {
             break;
         }
         case OP_TEXT:
-            if (o.font != loaded) {
+            if (o.data != loaded) {
                 if (loaded) strip->unloadFont();
-                strip->loadFont(o.font);
+                strip->loadFont(o.data);
                 strip->setCallback(stripColorAt);
-                loaded = o.font;
+                loaded = o.data;
             }
             strip->setTextColor(o.color);
             strip->setTextDatum(o.datum);
@@ -1172,41 +1192,115 @@ static String decideLabel() {
     }
 }
 
+// Inventory bars use the starting allotment, while condition bars use 100%.
+// Empty stock leaves a dim silhouette. A cap mark shows stock above its starting level.
+static void householdGauge(int x, int y, int w, int value, int scale, uint16_t color) {
+    constexpr int gaps = 4, segments = gaps + 1;
+    const int filled = (int)((int64_t)constrain(value, 0, scale) * (w - gaps) / scale);
+    for (int i = 0, drawn = 0; i < segments; ++i) {
+        const int next = (w - gaps) * (i + 1) / segments;
+        const int span = next - drawn;
+        opFill(x + drawn + i, y, span, 3, C_WHITE, 42);
+        const int ink = constrain(filled - drawn, 0, span);
+        if (ink) opFill(x + drawn + i, y, ink, 3, color, 255);
+        drawn = next;
+    }
+    if (value > scale) opFill(x + w + 2, y - 1, 2, 5, color, 255);
+}
+
+struct HouseholdStyle {
+    const char* id;
+    uint16_t accent;
+    const uint8_t* food;
+    const uint8_t* ammunition;
+    const uint8_t* medicine;
+    const uint8_t* goods;
+};
+
+static const HouseholdStyle& householdStyle(const std::string& id) {
+    using namespace household_art;
+    static const HouseholdStyle styles[] = {
+        {"prologue",   0xD5AD, meat,         horn,           remedies, plews},
+        {"interlude",  0xB64F, saddlebag,    horn,           remedies, robe},
+        {"colona",     0xE5B0, flour,        packets,        chest,    bolts},
+        {"road",       0xD5EE, flour,        packets,        chest,    crate},
+        {"high-water", 0x9DB1, flour,        packets,        chest,    keg},
+        {"postlog",    0xCCCD, saddlebag,    packets,        remedies, crate},
+        {"1864",       0x9DB1, flour,        packets,        chest,    keg},
+    };
+    for (const auto& style : styles) if (id == style.id) return style;
+    return styles[sizeof styles / sizeof styles[0] - 1];
+}
+
 static void buildHousehold() {
-    scrim.top = 0; scrim.ramp = 70; scrim.a1 = 0.80f; scrim.a2 = 0.90f;
+    scrim.top = 0; scrim.ramp = 56; scrim.a1 = 0.74f; scrim.a2 = 0.87f;
     textTop = 0;
     const Resources& r = snap.resources;
     const Location* l = currentStop();
-    opText(FONT_TITLE, "Household", M, 34, C_WHITE);
-    opText(FONT_LABEL, "DAY " + String(snap.day) + "  \xC2\xB7  " + String(l ? l->milesFromStart : 0) + " OF " +
-                       String(totalMiles()) + " MILES", M, 63, C_DIM);
     const Chapter& c = G->chapter();
-    struct Cell { String name; int value; const char* unit; int low; };
-    const Cell cells[] = {
-        {upper(c.nameFood), r.food, is1864() ? " lb" : "", 25}, {upper(c.nameAmmo), r.ammunition, "", 3},
-        {upper(c.nameMedicine), r.medicine, "", 0}, {upper(c.nameTrade), r.tradeGoods, "", is1864() ? 0 : -1},
-        {upper(c.nameHorses), r.horseCondition, "%", 30}, {upper(c.nameHealth), r.health, "%", 30},
-        {upper(c.nameMorale), r.morale, "%", 30},
+    const auto& style = householdStyle(c.id);
+    const uint16_t warm = style.accent;
+    opText(FONT_TITLE, "Household", M, 32, C_WHITE);
+    opText(FONT_LABEL, "DAY " + String(snap.day), W - M, 34, C_TEXT, TR_DATUM);
+    opText(FONT_LABEL, String(l ? l->milesFromStart : 0) + " / " + String(totalMiles()) + " MI",
+           W - M, 47, C_DIM, TR_DATUM);
+    opFill(M, 60, W - 2*M, 1, warm, 136);
+    opText(FONT_LABEL, "STOCK", M, 64, warm);
+
+    struct Cell { String name; int value; int limit; int low; const uint8_t* art; const char* unit; };
+    const Cell stock[] = {
+        {c.nameFood.c_str(), r.food, max(1, c.start.food), 25, style.food, is1864() ? " lb" : ""},
+        {c.nameAmmo.c_str(), r.ammunition, max(1, c.start.ammunition), 3, style.ammunition, ""},
+        {c.nameMedicine.c_str(), r.medicine, max(1, c.start.medicine), 0, style.medicine, ""},
+        {c.nameTrade.c_str(), r.tradeGoods, c.start.tradeGoods > 0 ? c.start.tradeGoods : 10,
+         is1864() ? 0 : -1, style.goods, ""},
     };
-    const int colW = (W - 2 * M) / 2, top = 80, rowH = 31;
-    for (int i = 0; i < 7; ++i) {
-        int x = M + (i % 2) * colW, y = top + (i / 2) * rowH;
-        opText(FONT_LABEL, cells[i].name, x, y, C_DIM);
-        opText(FONT_QUOTE, String(cells[i].value) + cells[i].unit, x, y + 10,
-               cells[i].value <= cells[i].low ? C_WARN : C_WHITE);
+    const int stockWidth = (W - 2*M) / 4;
+    for (int i = 0; i < 4; ++i) {
+        const Cell& cell = stock[i];
+        const int x = M + i*stockWidth;
+        const int middle = x + stockWidth/2;
+        const uint16_t color = cell.value <= cell.low ? C_WARN : warm;
+        opIcon(middle - household_art::W/2, 77, cell.art, cell.value > 0 ? 255 : 75);
+        const String label = upper(cell.name);
+        const bool compact = textWidth(FONT_LABEL, label) > stockWidth - 5;
+        const uint8_t* font = compact ? FONT_BODY : FONT_LABEL;
+        opText(font, ellipsize(font, compact ? cell.name : label, stockWidth - 5), middle,
+               compact ? 112 : 114, C_TEXT, TC_DATUM);
+        opText(FONT_QUOTE, String(cell.value) + cell.unit, middle, 126,
+               cell.value <= cell.low ? C_WARN : C_WHITE, TC_DATUM);
+        householdGauge(x + 8, 147, stockWidth - 18, cell.value, cell.limit, color);
     }
-    const int py = top + 4 * rowH + 3;
-    opFill(M, py - 4, W - 2 * M, 1, C_WHITE, A_RULE);
-    const struct { String name; std::string value; } people[] = {
+
+    using namespace household_art;
+    const Cell condition[] = {
+        {upper(c.nameHorses), r.horseCondition, 100, 30, c.nameHorses == "Oxen" ? ox : horse, "%"},
+        {upper(c.nameHealth), r.health, 100, 30, bandage, "%"},
+        {upper(c.nameMorale), r.morale, 100, 30, mug, "%"},
+    };
+    const int col = (W - 2*M) / 3;
+    opFill(M, 156, W - 2*M, 1, warm, 96);
+    for (int i = 0; i < 3; ++i) {
+        const Cell& cell = condition[i];
+        const int x = M + i*col;
+        opIcon(x - 2, 159, cell.art, 212);
+        opText(FONT_LABEL, ellipsize(FONT_LABEL, cell.name, col - 37), x + 38, 161, C_TEXT);
+        opText(FONT_BODY, String(cell.value) + cell.unit, x + 38, 173,
+               cell.value <= cell.low ? C_WARN : C_WHITE);
+        householdGauge(x + 38, 192, col - 46, cell.value, cell.limit, cell.value <= cell.low ? C_WARN : warm);
+    }
+
+    opFill(M, 202, W - 2*M, 1, warm, 136);
+    const struct { String name; const std::string& value; } people[] = {
         {upper(c.repA), snap.reputationSummaryJanis}, {upper(c.repB), snap.reputationSummaryFriday},
         {upper(c.repC), snap.reputationSummaryMason},
     };
-    const int pw = (W - 2 * M) / 3;
     for (int i = 0; i < 3; ++i) {
-        opText(FONT_LABEL, people[i].name, M + i * pw, py + 2, C_DIM);
-        opText(FONT_BODY, people[i].value.c_str(), M + i * pw, py + 13, C_WHITE);
+        const int x = M + i*col;
+        opText(FONT_LABEL, ellipsize(FONT_LABEL, people[i].name, col - 4), x, 208, warm);
+        opText(FONT_BODY, ellipsize(FONT_BODY, people[i].value.c_str(), col - 4), x, 221, C_WHITE);
     }
-    hits.push_back({0, 40, W, H - 40, A_CLOSE_HOUSEHOLD, 0, false});   // tap anywhere to close
+    hits.push_back({0, 40, W, H - 40, A_CLOSE_HOUSEHOLD, 0, false});
 }
 
 static void buildScreen() {
