@@ -155,7 +155,7 @@ GROUPS = [
         "title": "For the Fort Collins Museum of Discovery and the Fort Collins History Connection",
         "to": "Fort Collins Museum of Discovery, and the Fort Collins History Connection (Fort Collins "
               "Public Library)",
-        "why": "The game is set in your valley, from Janis's cabin (which you keep) to Camp Collins, the "
+        "why": "The game is set in your valley, from Janis's cabin (now in Library Park) to Camp Collins, the "
                "1864 flood and the founding of Fort Collins. We have built it on Watrous, the History "
                "Connection's collections and the published record, and we would value your eye on what we "
                "say is fact.",
@@ -171,8 +171,9 @@ GROUPS = [
             "<strong>The local record</strong> in the scenes below: Colona and Laporte, Camp Collins and the "
             "flood of June 9, 1864, Joseph Mason and Special Order No. 1, the county seat and the first train. "
             "Is anything wrong?",
-            "<strong>The cabin.</strong> The game ends at the Janis cabin today. Is our description right, and "
-            "may we name the museum there?",
+            "<strong>The cabin.</strong> The game ends at the Janis cabin today, in the Heritage Courtyard in "
+            "Library Park. Is our description right, and is there anything about its move (1938 or 1939, "
+            "sources differ) or its care that we should say?",
             "<strong>Pictures.</strong> Are there photographs or drawings in your collections we should look "
             "at for the paintings of Laporte, the store, Camp Collins or Mason Street?",
         ],

@@ -13,8 +13,8 @@ for everyone, coloured by the flags the player carried from every chapter.
 Sand Creek is told through the people who hear the news, never as a scene. The
 removals of 1869 and 1878 are told plainly and with their full weight.
 
-The calendar runs to today: the last stop is the Janis cabin as it stands now, on
-the grounds of the Fort Collins Museum of Discovery.
+The calendar runs to today: the last stop is the Janis cabin as it stands now, in the
+Heritage Courtyard in Library Park, Fort Collins.
 
 Resource slots, renamed by chapter.txt; nobody starves in the Postlog
 (food_per_day 0, like the Interlude). Standings: rep A = Janis, rep B = Friday,
@@ -98,7 +98,7 @@ LOCATIONS = [
     ("council_tree_1869", "The Council Tree", "The great cottonwood where Boxelder Creek meets the river, and the bottoms where Friday's band has camped every winter.", 12, False, IMG["council"], 40, 64),
     ("laporte_1872", "Laporte", "The Janis cabin on the south side of the river, a little apart from what is left of the town.", 20, False, IMG["janis"], 31, 45),
     ("pine_ridge", "Pine Ridge", "The Red Cloud Agency at Pine Ridge, Dakota Territory: open hills, log houses and lodges, a long way from the Cache la Poudre.", 320, False, IMG["pine"], 66, 1),
-    ("cabin_today", "The Cabin Today", "Antoine Janis's cabin, moved and preserved on the grounds of the Fort Collins Museum of Discovery, beside the river trail.", 640, False, IMG["today"], 86, 60),
+    ("cabin_today", "The Cabin Today", "Antoine Janis's cabin, moved and preserved in the Heritage Courtyard in Library Park, beside the old Carnegie library.", 640, False, IMG["today"], 86, 60),
 ]
 
 EVENTS = [
@@ -171,7 +171,7 @@ EVENTS = [
 
     # ---- The cabin, today ---------------------------------------------------------------------------
     ("x_epilogue", "cabin_today", "The Cabin Today", IMG["today"], "story", "",
-     "Today. The Janis cabin stands on the grounds of the Fort Collins Museum of Discovery, by the river trail, a long way from where it was built. The river still comes out of the canyon and runs past the place where Colona stood. The Council Tree is gone. Virginia Dale station still stands on its own ground. And somewhere there is your journal: what you believed, what you wrote down, and what you left out.",
+     "Today. The Janis cabin stands in a courtyard in Library Park in Fort Collins, beside the old Carnegie library, a long way from where it was built. The river still comes out of the canyon and runs past the place where Colona stood. The Council Tree is gone. Virginia Dale station still stands on its own ground. And somewhere there is your journal: what you believed, what you wrote down, and what you left out.",
      [c("Close the journal", "The door closes. The river goes on.")]),
 ]
 

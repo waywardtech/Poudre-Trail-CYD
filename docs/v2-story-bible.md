@@ -78,7 +78,7 @@ The main body's player is a **freighting household** (fictional) that comes to C
 **Antoine Janis (1824–1890)** [R]
 - Born St. Charles County, Missouri. Fur trader, scout, interpreter. "The first white homesteader in Larimer County" by his own account; trappers' cabins on the river may predate him (1828).
 - Claim staked June 1, 1844. Married First Elk Woman, 1846. Founded Colona with his party, 1858–59. Ran a grocery and saloon. Interpreter for Red Cloud's delegations, 1872 and 1877. Left for Pine Ridge with his family, 1878. Died 1890.
-- His cabin survives, moved in 1939 to the grounds of the Fort Collins Museum of Discovery.
+- His cabin survives. It was moved in 1938 or 1939 (sources differ) to Library Park in Fort Collins, where it stands in the Heritage Courtyard beside the old Carnegie Library, now the city's Center for Creativity (200 Mathews Street). An earlier draft of this bible placed it at the Museum of Discovery.
 - **Arc:** the boy who learns that the valley belongs to people before it belongs to maps; the man who builds a town on that understanding; the old man who chooses his family over the town when the government makes him choose. He is never a saint: he sells whiskey, trades hard, and profits from the road that is breaking the world he married into. The tension is the point.
 - **Voice:** plain, dry, practical. Says less than he knows. French under the English.
 
