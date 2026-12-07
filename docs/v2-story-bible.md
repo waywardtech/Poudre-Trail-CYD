@@ -109,8 +109,8 @@ The main body's player is a **freighting household** (fictional) that comes to C
 - French-Canadian stockman on the Poudre; sutler of Camp Collins (the store called "Old Grout"); first postmaster. In 1864 he proposed the new camp site downstream, between his claim and the Sherwood brothers'. Called "the Father of Fort Collins" (an honorific). His daughter Agnes was the first white child born in Fort Collins, October 31, 1867.
 - **Change from the current game:** the game's Mason is a cold speculator. The historical Mason was a practical stockman who saw where the town would go and put it next to his own land. Keep the shrewdness; drop the villainy. If the story needs a speculator, make a separate composite character.
 
-**Elizabeth Robbins "Auntie" Stone (1811–1895)** [R]
-- Came to Camp Collins with her husband Lewis in 1864 (sources say spring or September) and ran the officers' mess; later built a two-story inn. Widowed January 1866.
+**Elizabeth Robbins "Auntie" Stone (1801–1895)** [R]
+- Born September 21, 1801, in Hartford, Connecticut, so 62 or 63 in 1864 (an earlier draft of this bible said 1811). Came to Camp Collins with her husband Lewis in 1864 (sources say spring or September) and ran the officers' mess; later built a two-story inn. Widowed January 1866. Source: Fort Collins History Connection, history.fcgov.com/women/pdf/stone.pdf.
 - **Arc:** the first person to see Fort Collins as a town and not a camp. A small but warm part in Part Three and the Postlog.
 
 **Lt. Col. William O. Collins; Capt. William H. Evans; Lt. Joseph Hannah** [R]

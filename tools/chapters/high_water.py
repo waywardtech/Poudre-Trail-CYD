@@ -243,7 +243,7 @@ EVENTS = [
 
     # ---- Fort Collins, October 1864 -----------------------------------------------------------------
     ("h_auntie_stone", "fort_collins", "Auntie Stone's Mess", IMG["stone"], "story", "",
-     "October. In a new log building at the post, Elizabeth Stone and her husband Lewis have opened the officers' mess. She is fifty-three, and she runs the mess like a town that has not been built yet. Everyone calls her Auntie. She feeds you, uninvited, because you look as if you need it.",
+     "October. In a new log building at the post, Elizabeth Stone and her husband Lewis have opened the officers' mess. She is sixty-three, and she runs the mess like a town that has not been built yet. Everyone calls her Auntie. She feeds you, uninvited, because you look as if you need it.",
      [c("Eat, and listen to her plans", "She means to build a house here, then an inn. 'A fort is a camp,' she says. 'A town is people who stay.'", food=10, spirits=6, health=4, flags="met_auntie_stone", days=7),
       c("Offer your wagons for her building", "She shakes your hand on it, firmly, and writes your name in a ledger.", goods=3, spirits=4, mason=1, flags="met_auntie_stone", days=7),
       c("Thank her and go about your work", "She sends a pie after you anyway.", food=6, spirits=3, days=7)]),
