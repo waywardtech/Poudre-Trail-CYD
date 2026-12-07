@@ -159,6 +159,7 @@ static int pressedHit = -1;
 static TFT_eSprite* strip;
 static File bgFile;
 static String sceneSlug;
+static String sceneBase, scenePath;   // the open painting, and the scene file it reads
 static bool loopsOn = false;     // the Laporte painting's birds, smoke and window
 static bool shotOn = false;      // "shot": copy each pushed strip to serial
 static bool splashOn = false;    // the SD card screen: painted by code, no card needed
@@ -921,6 +922,14 @@ static int nextChapter() {                     // the next chapter on the card a
 static bool loadChapterWorld(const std::string& id) {
     bool ok;
     std::string err;
+    // Room for the new chapter: parsing its files needs tens of KB, and the scene's
+    // loops, layers and snow can hold as much again. The next scene opens them anew.
+    freeArtLoops();
+    freeLayers();
+    livePatches.clear();
+    setSnow(false);
+    if (bgFile) bgFile.close();
+    sceneSlug = ""; sceneBase = ""; scenePath = "";
     G->unloadWorld();                       // room for the new one
     if (id != "1864") {
         chapterDir = CHAPTERS[chapterIndex(id)].dir;
@@ -1013,9 +1022,9 @@ static String sceneFor(const Snapshot& s) {
 }
 
 // slug is the painting, then any layers it should show: "22-p-beaver-meadow+arapaho-camp".
-static String sceneBase, scenePath;
 static bool openScene(const String& slug) {
-    snowWanted = wantedSlug.startsWith("24-p-cache");   // brief 24: the snowstorm at the cache
+    snowWanted = wantedSlug.startsWith("24-p-cache") ||    // brief 24: the snowstorm at the cache
+                 wantedSlug.startsWith("58-x-laporte-winter"); // brief 58: Laporte, winter 1865
     bool snowChanged = setSnow(snowForce >= 0 ? snowForce == 1 : snowWanted);
     if (slug == sceneSlug && bgFile && !snowChanged) return false;
     int plus = slug.indexOf('+');
