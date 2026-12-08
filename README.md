@@ -55,6 +55,7 @@ As of December 6, 2026 (commit `3e2cb2c`):
 - **What a choice did.** Each outcome lists the choice's own supply changes, any change in standing (naming a new label: "Friday +5, now Open"), the time it took with the food that time ate ("3 days pass: Food -12"), and "This will be remembered" where it applies. After a journey, the next scene says what the road cost.
 - **The Household screen** (Supplies): painted objects for each supply that change with the chapter, exact numbers, gauges against the chapter's starting stock (condition against 100%), a dim outline for an empty stock, and warning colours for low supplies. Standings with the chapter's three people or peoples.
 - **The journey map**: the accepted hand-drawn map at three zoom levels, with the chapter's stops and route. Tap a place to travel toward it. The roads, the bridge and "Overland Road" appear from 1862, when the stage road came through.
+- **The art view.** Hold a finger on any painting and the text goes, leaving the painting alone. Tap to zoom in (2x, 4x, then back out) around that spot, drag to look around, and hold again to bring the text back. The zoom comes from the full-size painting, so the detail is real.
 - **Animated paintings.** Each painting can have up to a few small loops (smoke, water, a horse's tail, a flag) made by the artist as transparent frames; the game plays them behind the text, each at its own speed. Loops that fit stay in memory; larger ones read each next frame from the card as they play. Single-frame loops can sway or flicker.
 - **Optional states.** Some paintings change with the story: the Arapaho camp across the pond, a trail of moccasin prints, a grizzly at the carcass, the robbed cache. Each is its own scene on the card, so it costs no memory.
 - **Falling snow** for the first snow of 1836, drawn by the game rather than painted.
@@ -104,6 +105,7 @@ The card is FAT32. Its v2 files:
 /v2/scenes/NN-slug.raw                        each painting, 320 x 240 RGB565 (and NN-slug+ID.raw for an optional state)
 /v2/loops/NN-slug.lps                         a painting's animated loops
 /v2/map/z2.raw, z4.raw                        the map's 2x and 4x zoom levels (and +roads-1862 versions)
+/v2/zoom/z2/, /v2/zoom/z4/                    each scene at 640 x 480 and 1280 x 960, for the art view
 /v2/bird.spr                                  the birds over Laporte
 /saves/slot1.sav                              the save
 ```
@@ -136,6 +138,7 @@ By hand: format the card FAT32, copy each `data/ch*/` folder into `/data/`, `dat
 Everything is touch.
 
 - **A scene** shows its painting and title. Tap it to read.
+- **Hold** anywhere on a painting to see it without the text: tap to zoom, drag to pan, hold again to return.
 - **Reading**: the text sits over the darkened painting. Tap More for the next page, then Decide.
 - **Choices** are numbered. Tap one; the outcome shows the story's answer and what it cost, then Continue.
 - **At a stop**: travel on, trade (where there is a post), make camp (rest, or hunt with powder), or save the journey.

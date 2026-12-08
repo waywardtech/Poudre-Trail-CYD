@@ -807,6 +807,9 @@ static void runBench() {
 #endif
 
 void setup() {
+#ifdef V2_PROTO
+    Serial.setRxBufferSize(4096);      // "put" copies to the card in 4 KB acknowledged chunks
+#endif
     Serial.begin(115200);
     Serial.printf("[MEM] before engine: free=%u maxBlock=%u\n",
                   (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());

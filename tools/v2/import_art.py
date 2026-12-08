@@ -14,6 +14,8 @@ brief, then:
   data/v2/scenes/NN-slug.png         the same 320x240 image, for checking on a PC
   data/v2/loops/NN-slug.lps          the loops at device scale, for the board (SD: /v2/loops/)
   data/v2/scenes/NN-slug+ID.raw      the painting with optional layer ID over it, as its own scene
+  data/v2/zoom/z2/NN-slug.raw        640x480 and 1280x960 copies of each scene file above, in
+  data/v2/zoom/z4/NN-slug.raw        160 px stripes, for the art view's zoom (SD: /v2/zoom/; not in git)
   art/v2/IMPORT-<round>.md           what passed, what was held back and why
 
 Loops must be 4 to 12 full-canvas RGBA frames each. Layers are held for a visual review. The device files the
@@ -83,11 +85,37 @@ def add_headroom(img, head):
     return out
 
 
-def device_image(base, asset=""):
+def master_image(base, asset=""):
+    """The master as the game frames it: with headroom added where the painting needs it."""
     img = base.convert("RGB")
     if asset in HEAD_TOP:
         img = add_headroom(img, HEAD_TOP[asset])
-    return img.resize((W, H), Image.LANCZOS)
+    return img
+
+
+def device_image(base, asset=""):
+    return master_image(base, asset).resize((W, H), Image.LANCZOS)
+
+
+# The art view hides the text and zooms into the painting: it reads a 320x240 window
+# out of a 2x (640x480) or 4x (1280x960) copy of the scene. The copy is stored in
+# vertical stripes ZOOM_STRIPE px wide, each stripe top to bottom, RGB565
+# little-endian, so the rows of a window under one stripe are one read from the card,
+# not one read per row.
+ZOOMS = {"z2": (2 * W, 2 * H), "z4": MASTER}
+ZOOM_STRIPE = 160      # must match the firmware
+
+
+def write_zoom(name, img):
+    """Write the zoom copies of one scene file. `img` is the framed master (master_image)."""
+    for z, size in ZOOMS.items():
+        d = os.path.join(ROOT, "data", "v2", "zoom", z)
+        os.makedirs(d, exist_ok=True)
+        out = img if img.size == size else img.resize(size, Image.LANCZOS)
+        px = np.frombuffer(rgb565_le(out), dtype="<u2").reshape(size[1], size[0])
+        with open(os.path.join(d, f"{name}.raw"), "wb") as f:
+            for x in range(0, size[0], ZOOM_STRIPE):
+                f.write(np.ascontiguousarray(px[:, x:x + ZOOM_STRIPE]).tobytes())
 
 
 def headroom_shift(asset):
@@ -219,7 +247,9 @@ def write_device(a):
         return ["built into the firmware by tools/v2/make_splash.py; nothing for the card"]
     scenes = os.path.join(ROOT, "data", "v2", "scenes")
     os.makedirs(scenes, exist_ok=True)
-    dev = device_image(Image.open(os.path.join(src, f"{a}_base.png")), a)
+    framed = master_image(Image.open(os.path.join(src, f"{a}_base.png")), a)
+    write_zoom(a, framed)
+    dev = framed.resize((W, H), Image.LANCZOS)
     with open(os.path.join(scenes, f"{a}.raw"), "wb") as f:
         f.write(rgb565_le(dev))
     dev.save(os.path.join(scenes, f"{a}.png"))
@@ -234,7 +264,7 @@ def write_device(a):
     # over it, at the master size, then made into a device copy like the base. The
     # board streams it from the card like any scene, so a layer costs no memory.
     # An event asks for it as "v2:SLUG+ID|FALLBACK" (the file is SLUG+ID.raw).
-    for f in glob.glob(os.path.join(scenes, f"{a}+*")):
+    for f in glob.glob(os.path.join(scenes, f"{a}+*")) +             glob.glob(os.path.join(ROOT, "data", "v2", "zoom", "z*", f"{a}+*")):
         os.remove(f)
     if os.path.isdir(ldir):
         base = Image.open(os.path.join(src, f"{a}_base.png")).convert("RGBA")
@@ -244,7 +274,9 @@ def write_device(a):
             ly = f[len(a) + 7:-4]
             img = base.copy()
             img.alpha_composite(Image.open(os.path.join(ldir, f)).convert("RGBA"))
-            dev = device_image(img, a)
+            framed = master_image(img, a)
+            write_zoom(f"{a}+{ly}", framed)
+            dev = framed.resize((W, H), Image.LANCZOS)
             with open(os.path.join(scenes, f"{a}+{ly}.raw"), "wb") as out:
                 out.write(rgb565_le(dev))
             dev.save(os.path.join(scenes, f"{a}+{ly}.png"))

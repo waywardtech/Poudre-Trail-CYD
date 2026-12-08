@@ -36,3 +36,6 @@ tools/emulator/build/
 art/
 dist/
 sdcard/
+
+# art view zoom copies, made from the masters by tools/v2/import_art.py
+data/v2/zoom/

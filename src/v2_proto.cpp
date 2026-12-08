@@ -18,14 +18,21 @@
 // the route, stop names and the household's marker at that scale. Tapping a stop
 // offers to travel toward it.
 //
+// The art view: hold a finger on the painting and the text goes, leaving the painting
+// alone. Tap to zoom in (1x, 2x, 4x, then back to 1x) around the tapped point, drag to
+// pan, and hold again to bring the text back. The zoom levels are 640x480 and
+// 1280x960 copies of the scene on the card (/v2/zoom/z2/, /v2/zoom/z4/), in stripes.
+//
 // Serial commands (115200, one per line) drive the game from a PC for testing:
 //   t X Y          tap at X,Y            d X0 Y0 X1 Y1   drag
+//   hold X Y       press and hold at X,Y (the art view)
 //   shot           dump the screen: "SHOT 153600\n", raw RGB565 big-endian, "\nEND"
 //   state          print the mode, screen and touch targets
 //   splash N       show the start-up screen in state N (0-4) until tapped
 //   snow on|off|auto   force the falling snow
-//   put PATH SIZE  write the next SIZE bytes to PATH on the card; rm PATH deletes it;
+//   put PATH SIZE  write the next SIZE bytes to PATH on the card ("ACK n" after each 4 KB); rm PATH deletes it;
 //   mv FROM TO renames it; ls DIR lists a folder; md5 PATH prints a file's MD5 and size
+//   baud N         change the serial speed until the next reset (faster card copies)
 #ifdef V2_PROTO
 
 #include <Arduino.h>
@@ -86,12 +93,14 @@ static inline uint16_t blend565(uint16_t bg, uint16_t fg, uint8_t a) {
 // A fixed top scrim for the place/date label, plus a bottom scrim whose top moves
 // with the text: 0 at `top`, `a1` at `ramp`, `a2` at the bottom edge.
 struct Scrim { int top = H, ramp = H; float a1 = 0, a2 = 0; };
+static bool viewOn = false;              // the art view: the painting alone, no text
+static int vz = 1, vox = 0, voy = 0;     // its zoom (1, 2, 4) and window origin at that level
 static Scrim scrim;
 static constexpr int TOP_SCRIM_H = 55;
 static constexpr float TOP_SCRIM_A = 0.68f;   // the two-line place/date label needs it on bright skies
 
 static uint8_t scrimAlpha(int y) {
-    float t = y < TOP_SCRIM_H ? TOP_SCRIM_A * (1.0f - (float)y / TOP_SCRIM_H) : 0.0f;
+    float t = y < TOP_SCRIM_H && !viewOn ? TOP_SCRIM_A * (1.0f - (float)y / TOP_SCRIM_H) : 0.0f;
     float b = 0;
     if (y >= scrim.top) {
         if (y < scrim.ramp) b = scrim.a1 * (y - scrim.top) / (float)max(1, scrim.ramp - scrim.top);
@@ -320,15 +329,20 @@ static void drawOpsInto(int sy, int rows) {
 }
 
 // Rebuild rows [y0, y1): painting, scrim, overlay. Also refreshes loop patches.
+static bool readZoomRows(uint16_t* img, int sy, int rows);
+
 static uint32_t renderRows(int y0, int y1) {
     uint32_t t0 = millis();
     y0 = max(0, y0); y1 = min(H, y1);
     uint16_t* img = (uint16_t*)strip->getPointer();
+    const bool zoomed = viewOn && vz > 1;   // loops, layers and snow are drawn at 1x only
     for (int sy = y0; sy < y1; sy += STRIP) {
         int rows = min(STRIP, y1 - sy);
         const int want = rows * W * 2;
         int got = -1;
-        if (splashOn) {
+        if (zoomed) {
+            got = readZoomRows(img, sy, rows) ? want : -1;
+        } else if (splashOn) {
             for (int r = 0; r < rows; ++r) splashRow(&img[r * W], sy + r);
             got = want;
         } else if (bgFile) {
@@ -337,7 +351,7 @@ static uint32_t renderRows(int y0, int y1) {
                 got = bgFile.seek((uint32_t)sy * W * 2) ? bgFile.read((uint8_t*)img, want) : -1;
         }
         if (got != want) { memset(img, 0x10, want); if (bgFile) cardLost = true; }   // missing scene: near black
-        if (!splashOn)
+        if (!splashOn && !zoomed)
             for (const Layer& L : sceneLayers)
                 for (int r = 0; r < rows; ++r) {
                     int yy = sy + r;
@@ -347,7 +361,8 @@ static uint32_t renderRows(int y0, int y1) {
                     for (int c = 0; c < L.w; ++c, f += 3)
                         if (f[2]) d[c] = f[2] == 255 ? (uint16_t)(f[0] | (f[1] << 8)) : blend565(d[c], f[0] | (f[1] << 8), f[2]);
                 }
-        for (Patch* p : curPatches())
+        if (!zoomed)
+            for (Patch* p : curPatches())
                 for (int r = 0; r < rows; ++r) {
                     int yy = sy + r;
                     if (yy < p->y || yy >= p->y + p->h) continue;
@@ -358,14 +373,14 @@ static uint32_t renderRows(int y0, int y1) {
             darkenRow(row, W, scrimAlpha(sy + r));
             for (int x = 0; x < W; ++x) row[x] = __builtin_bswap16(row[x]);   // sprite order
         }
-        if (snowFin)        // the darkened painting along each snow lane, before the overlay
+        if (snowFin && !zoomed)   // the darkened painting along each snow lane, before the overlay
             for (int r = 0; r < rows; ++r)
                 for (int l = 0; l < SNOW_LANES; ++l) {
                     int x = snowX(l, sy + r);
                     if (x >= 0 && x < W) snowFin[l][sy + r] = img[r * W + x];
                 }
         drawOpsInto(sy, rows);
-        if (snowFin)        // what was finally pushed there, and whether the overlay drew it
+        if (snowFin && !zoomed)   // what was finally pushed there, and whether the overlay drew it
             for (int r = 0; r < rows; ++r)
                 for (int l = 0; l < SNOW_LANES; ++l) {
                     int yy = sy + r, x = snowX(l, yy);
@@ -376,14 +391,15 @@ static uint32_t renderRows(int y0, int y1) {
                     else bits &= (uint8_t)~(1 << (yy & 7));
                     snowFin[l][yy] = v;
                 }
-        for (Patch* p : curPatches())   // what was finally pushed behind each loop: painting, scrim, overlay
+        if (!zoomed)
+            for (Patch* p : curPatches())   // what was finally pushed behind each loop: painting, scrim, overlay
                 for (int r = 0; r < rows; ++r) {
                     int yy = sy + r;
                     if (yy < p->y || yy >= p->y + p->h) continue;
                     for (int c = 0; c < p->w; ++c)
                         p->fin[(yy - p->y) * p->w + c] = __builtin_bswap16(img[r * W + p->x + c]);
                 }
-        if (splashOn || snowShown)   // the artist's loops at their current frame, behind the overlay
+        if ((splashOn || snowShown) && !zoomed)   // the artist's loops at their current frame, behind the overlay
             for (const ArtLoop* L : curLoops()) {
                 const Patch& p = L->p;
                 for (int r = 0; r < rows; ++r) {
@@ -401,7 +417,7 @@ static uint32_t renderRows(int y0, int y1) {
                     }
                 }
             }
-        if (snowFin && snowShown && !splashOn)   // the flakes where they are now, so a re-render or a shot keeps them
+        if (snowFin && snowShown && !splashOn && !zoomed)   // the flakes where they are now, so a re-render or a shot keeps them
             for (const Flake& f : flakes)
                 for (int i = 0; i < f.lastLen; ++i) {
                     int y = f.lastY + i;
@@ -1327,6 +1343,7 @@ static void buildScreen() {
         int ly = H - 20;
         opFill(M, ly, 20, 1, C_WHITE, 255);
         opText(FONT_LABEL, "TAP TO READ", M + 27, ly, C_TEXT, ML_DATUM);
+        opText(FONT_LABEL, "HOLD TO VIEW", W - M, ly, C_DIM, MR_DATUM);
         int ty = ly - 12 - (int)title.size() * LH_TITLE;
         for (size_t i = 0; i < title.size(); ++i) opText(FONT_TITLE, title[i], M, ty + i * LH_TITLE, C_WHITE);
         textTop = ty - 2;
@@ -1994,6 +2011,110 @@ static void perform(const Hit& h) {
     }
 }
 
+// --- Art view ----------------------------------------------------------------
+// The painting alone. At 1x it is the scene file with its loops and snow; zoomed, a
+// 320x240 window of the 2x or 4x copy. Without a copy on the card, the 1x painting
+// is enlarged instead.
+static File zoomFile;
+static bool viewHint = false;            // the gesture hint, shown the first time after power-on
+static bool viewHintShown = false;
+
+// The zoom copies are stored in vertical stripes (import_art.py), so the rows of a
+// strip under one stripe are a single read.
+static constexpr int ZOOM_STRIPE = 160;
+static uint16_t stripeBuf[STRIP * ZOOM_STRIPE];
+
+static bool readZoomRows(uint16_t* img, int sy, int rows) {
+    const int zw = W * vz, zh = H * vz;
+    if (zoomFile && zoomFile.size() == (uint32_t)zw * zh * 2) {
+        for (int s = vox / ZOOM_STRIPE; s * ZOOM_STRIPE < vox + W; ++s) {
+            const uint32_t at = ((uint32_t)s * zh + voy + sy) * ZOOM_STRIPE * 2;
+            const int bytes = rows * ZOOM_STRIPE * 2;
+            if (!zoomFile.seek(at) || zoomFile.read((uint8_t*)stripeBuf, bytes) != bytes) return false;
+            const int x0 = max(vox, s * ZOOM_STRIPE), x1 = min(vox + W, (s + 1) * ZOOM_STRIPE);
+            for (int r = 0; r < rows; ++r)
+                memcpy(&img[r * W + x0 - vox], &stripeBuf[r * ZOOM_STRIPE + x0 - s * ZOOM_STRIPE], (x1 - x0) * 2);
+        }
+        return true;
+    }
+    if (!bgFile) return false;
+    uint16_t src[W / 2 + 2];
+    const int sx = vox / vz, n = min(W - sx, W / vz + 1);
+    for (int r = 0; r < rows; ++r) {
+        if (!bgFile.seek(((uint32_t)((voy + sy + r) / vz) * W + sx) * 2) ||
+            bgFile.read((uint8_t*)src, n * 2) != n * 2) return false;
+        for (int x = 0; x < W; ++x) img[r * W + x] = src[min(n - 1, (vox + x) / vz - sx)];
+    }
+    return true;
+}
+
+static void openZoom() {
+    if (zoomFile) zoomFile.close();
+    zoomFile = File();
+    if (vz == 1) return;
+    String name = scenePath.substring(scenePath.lastIndexOf('/') + 1);
+    String path = "/v2/zoom/z" + String(vz) + "/" + name;
+    if (SD.exists(path)) zoomFile = SD.open(path);
+    if (!zoomFile) Serial.printf("[V2] no zoom copy for %s at %dx: enlarging\n", name.c_str(), vz);
+}
+
+static void viewOps() {
+    ops.clear(); hits.clear(); pressedHit = -1;
+    scrim = Scrim{};
+    if (!viewHint) return;
+    scrim.top = 176; scrim.ramp = 212; scrim.a1 = 0.45f; scrim.a2 = 0.7f;
+    opText(FONT_LABEL, "TAP TO ZOOM", M, H - 20, C_TEXT, ML_DATUM);
+    opText(FONT_LABEL, "HOLD TO RETURN", W - M, H - 20, C_TEXT, MR_DATUM);
+}
+
+static void renderView() {
+    uint32_t t0 = millis();
+    vox = constrain(vox, 0, W * vz - W);
+    voy = constrain(voy, 0, H * vz - H);
+    snowShown = vz == 1;
+    renderRows(0, H);
+    Serial.printf("[V2] view x%d at %d,%d in %u ms\n", vz, vox, voy, (unsigned)(millis() - t0));
+}
+
+static bool enterView() {
+    if (viewOn || splashOn || mapVisible || screen == S_HOUSEHOLD || !bgFile) return false;
+    viewOn = true;
+    vz = 1; vox = voy = 0;
+    textTop = H;                         // the loops and snow use the whole painting
+    viewHint = !viewHintShown;
+    viewHintShown = true;
+    viewOps();
+    renderView();
+    return true;
+}
+
+static void exitView() {
+    viewOn = false;
+    vz = 1;
+    if (zoomFile) zoomFile.close();
+    zoomFile = File();
+    lastTopKey = "";
+    show(screen);
+}
+
+// Zoom one step in around a point on the screen, which moves to the centre; from 4x
+// back out to the whole painting.
+static void zoomViewAt(int x, int y) {
+    const int nz = vz == 4 ? 1 : vz * 2;
+    vox = (vox + x) * nz / vz - W / 2;
+    voy = (voy + y) * nz / vz - H / 2;
+    vz = nz;
+    openZoom();
+    renderView();
+}
+
+static void dropViewHint() {
+    if (!viewHint) return;
+    viewHint = false;
+    viewOps();
+    if (vz == 1) renderRows(170, H);     // zoomed, the next render clears it
+}
+
 // --- Touch -------------------------------------------------------------------
 static bool touchXY(int& x, int& y) {
     int rx, ry;
@@ -2017,22 +2138,50 @@ static int hitAt(int x, int y) {
 
 static int downHit = -1;
 static int downX = 0, downY = 0, lastX = 0, lastY = 0;
+static uint32_t downT = 0;
+static bool holdFired = false;           // this touch was a hold: its release does nothing
+static bool panned = false;              // this touch moved the art view
+static int panX0 = 0, panY0 = 0;
+static constexpr uint32_t HOLD_MS = 600;
+static constexpr int SLOP = 10;          // a finger moving less than this is still a tap or a hold
 
 static void leaveSplash();
 static bool splashTapReady();
 
 static void onPress(int x, int y) {
     downX = lastX = x; downY = lastY = y;
+    downT = millis(); holdFired = false; panned = false;
     if (splashOn) { downHit = -1; return; }
+    if (viewOn) { downHit = -1; panX0 = vox; panY0 = voy; dropViewHint(); return; }
     if (mapVisible) { downHit = -1; Serial.printf("[V2] touch %d,%d on map\n", x, y); return; }
     downHit = hitAt(x, y);
     Serial.printf("[V2] touch %d,%d -> %s\n", x, y, downHit >= 0 ? actionName(hits[downHit].act) : "none");
     if (downHit >= 0 && hits[downHit].pressable) setPressed(downHit);
 }
 
-static void onMove(int x, int y) { lastX = x; lastY = y; }
+static void onMove(int x, int y) {
+    lastX = x; lastY = y;
+    if (!viewOn || vz == 1 || holdFired) return;
+    int dx = x - downX, dy = y - downY;
+    if (!panned && dx * dx + dy * dy < SLOP * SLOP) return;
+    panned = true;                       // the painting follows the finger
+    int nx = constrain(panX0 - dx, 0, W * vz - W), ny = constrain(panY0 - dy, 0, H * vz - H);
+    if (abs(nx - vox) + abs(ny - voy) < 3) return;
+    vox = nx; voy = ny;
+    renderView();
+}
+
+// A finger held still: the art view comes and goes. True if it did something.
+static bool onHold() {
+    if (viewOn) { exitView(); return true; }
+    if (!enterView()) return false;
+    downHit = -1;
+    return true;
+}
 
 static void onRelease() {
+    if (holdFired) { holdFired = false; return; }
+    if (viewOn) { if (!panned) zoomViewAt(downX, downY); return; }
     if (splashOn) { if (splashTapReady()) leaveSplash(); return; }
     if (mapVisible) {
         int dx = lastX - downX, dy = lastY - downY;
@@ -2053,6 +2202,7 @@ static String cmdBuf;
 static void printState() {
     Serial.printf("[V2] state: mode=%s screen=%s scene=%s map=%d x%d %d,%d stop=%s day=%d\n", modeName(snap.mode),
                   screenName(screen), sceneSlug.c_str(), mapVisible, mz, mox, moy, snap.locationName.c_str(), snap.day);
+    if (viewOn) Serial.printf("[V2] view x%d at %d,%d%s\n", vz, vox, voy, zoomFile ? "" : (vz > 1 ? " (enlarged)" : ""));
     Serial.printf("[V2] chapter=%s date=%s headline: %s\n", G->chapter().id.c_str(), snap.dateLabel.c_str(),
                   snap.headline.c_str());
     const auto& hs = mapVisible ? mhits : hits;
@@ -2070,10 +2220,18 @@ static void handleCommand(String c) {
     if (c.startsWith("t ") && sscanf(c.c_str() + 2, "%d %d", &a, &b) == 2) { onPress(a, b); onRelease(); }
     else if (c.startsWith("d ") && sscanf(c.c_str() + 2, "%d %d %d %d", &a, &b, &d, &e) == 4) {
         onPress(a, b); onMove(d, e); onRelease();
+    } else if (c.startsWith("hold ") && sscanf(c.c_str() + 5, "%d %d", &a, &b) == 2) {
+        onPress(a, b); holdFired = onHold(); onRelease();
+    } else if (c.startsWith("baud ")) {         // baud N: until the next reset
+        long n = c.substring(5).toInt();
+        Serial.printf("BAUD %ld\n", n);
+        Serial.flush();
+        delay(20);
+        Serial.updateBaudRate(n);
     } else if (c == "shot") {
         Serial.printf("SHOT %u\n", (unsigned)(W * H * 2));
         shotOn = true;
-        if (mapVisible) renderMap(); else { lastTopKey = ""; renderRows(0, H); }
+        if (mapVisible) renderMap(); else if (viewOn) renderRows(0, H); else { lastTopKey = ""; renderRows(0, H); }
         shotOn = false;
         Serial.println("\nEND");
     } else if (c == "state") printState();
@@ -2134,7 +2292,10 @@ static void handleCommand(String c) {
         uint32_t t0 = millis();
         while (got < size && millis() - t0 < 20000) {
             int n = Serial.readBytes(buf, (size_t)min((long)sizeof buf, size - got));
-            if (n > 0) { f.write(buf, n); got += n; t0 = millis(); }
+            if (n <= 0) continue;
+            f.write(buf, n); t0 = millis();
+            if ((got + n) / 4096 != got / 4096) Serial.printf("ACK %ld\n", got + n);   // send the next 4 KB
+            got += n;
         }
         f.close();
         Serial.printf("PUT %s %ld %s\n", got == size ? "OK" : "FAIL", got, path.c_str());
@@ -2230,6 +2391,7 @@ static bool cardStillThere() {
 }
 
 static void enterSplash(CardState st) {
+    if (viewOn) { viewOn = false; vz = 1; zoomFile = File(); }   // the card is gone: back to the text after
     cardState = st;
     renderSplash();
 }
@@ -2316,13 +2478,14 @@ void run(TFT_eSPI& tft, GameEngine& game) {
             }
         }
 
-        if (!splashOn && loopsOn && !mapVisible && screen != S_HOUSEHOLD) {
+        const bool still = mapVisible || (screen == S_HOUSEHOLD && !viewOn) || (viewOn && vz > 1);
+        if (!splashOn && loopsOn && !still) {
             drawBirds(frame);
             drawSmoke(frame);
             drawWindow(frame);
         }
-        if (splashOn || (!artLoops.empty() && !mapVisible && screen != S_HOUSEHOLD)) drawArtLoops();
-        if (!splashOn && snowFin && snowShown && !mapVisible) drawSnow();
+        if (splashOn || (!artLoops.empty() && !still)) drawArtLoops();
+        if (!splashOn && snowFin && snowShown && !still) drawSnow();
         busyUs += micros() - f0; ++frames;
 
         while (Serial.available()) {
@@ -2340,6 +2503,10 @@ void run(TFT_eSPI& tft, GameEngine& game) {
         } else if (wasDown && ++upCount >= 2) {     // released
             wasDown = false;
             onRelease();
+        }
+        if (wasDown && !holdFired && !panned && millis() - downT >= HOLD_MS) {
+            int dx = lastX - downX, dy = lastY - downY;
+            if (dx * dx + dy * dy < SLOP * SLOP) holdFired = onHold();
         }
 
         if (millis() - statT >= 30000) {
