@@ -8,4 +8,4 @@ canyon_mouth,"Hobbles and rawhide rope (+8 oxen, -1 goods)",0,0,0,-1,8,0,0,0,1,0
 virginia_dale,"Coffee and jerky (+20 food, +1 spirits, -2 goods)",20,0,0,-2,0,1,0,0,0,0,The station smells like a good decision.
 virginia_dale,"Cartridges (+10 ammo, -2 goods)",0,10,0,-2,0,0,0,0,0,0,Stage traffic turns risk into a price.
 mason_claim,"Feed for the oxen (+12 oxen, -2 goods)",0,0,0,-2,12,0,0,0,0,2,Mason's men remember the bargain.
-mason_claim,"Flour from the sutler's store (+30 food, -3 goods)",30,0,0,-3,0,0,0,0,0,2,His mark is stamped on the sack.
+mason_claim,"Flour from Mason's own stores (+30 food, -3 goods)",30,0,0,-3,0,0,0,0,0,2,His mark is stamped on the sack.

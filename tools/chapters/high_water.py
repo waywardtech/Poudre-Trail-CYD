@@ -14,8 +14,8 @@ finishes the map.
 The 1864 game's events are kept and corrected (bible, section 9):
   - Virginia Slade left with Jack in late 1862: Virginia Dale is Spotswood's
     station now, and Slade's death is news on a coach (h_slade_news).
-  - Joseph Mason is a French-Canadian stockman and the camp's sutler, shrewd and
-    not a villain. The collector who wants the stone point is a Denver man.
+  - Joseph Mason is a French-Canadian stockman (the post's sutler from 1865),
+    shrewd and not a villain. The collector who wants the stone point is a Denver man.
   - Peter Ames (a composite) rides with Lt. Joseph Hannah's search for higher ground.
   - The flood is the night of June 9, 1864, not "May".
   - Friday has his history and his politics: the reservation his band is asking
@@ -222,7 +222,7 @@ EVENTS = [
 
     # ---- Mason's Place, August 1864 ---------------------------------------------------------------
     ("mason_reveal", "mason_claim", "Joseph Mason", IMG["mason"], "story", "",
-     "Joseph Mason is a French-Canadian stockman with cattle on the river and the sutler's store at the camp. He receives you on the porch of his cabin, looking at the high ground across the bottom. He knows exactly what the flood has done to Camp Collins, and exactly where the army will want to go next. He has already shown Lieutenant Hannah the place.",
+     "Joseph Mason is a French-Canadian stockman with cattle on the river and an eye on the sutler's store the new post will need. He receives you on the porch of his cabin, looking at the high ground across the bottom. He knows exactly what the flood has done to Camp Collins, and exactly where the army will want to go next. He has already shown Lieutenant Hannah the place.",
      [c("Trade with him", "His prices are fair and his memory is long. The new order pays promptly.", food=16, goods=-2, friday=-1, mason=5, flags="traded_with_mason", days=4),
       c("Keep your distance", "You leave poorer in goods and clearer in mind.", food=-4, spirits=1, friday=1, mason=-3, days=4),
       c("Ask what the high ground is for", "'A fort,' he says, 'and then a town. Somebody will put it there. Why not next to a man who knows the country?' He believes every word.", spirits=1, mason=2, flags="asked_claim", days=4)]),
@@ -302,7 +302,7 @@ TRADES = [
     ("virginia_dale", "Coffee and jerky (+20 food, +1 spirits, -2 goods)", 20, 0, 0, -2, 0, 1, 0, 0, 0, 0, "The station smells like a good decision."),
     ("virginia_dale", "Cartridges (+10 ammo, -2 goods)", 0, 10, 0, -2, 0, 0, 0, 0, 0, 0, "Stage traffic turns risk into a price."),
     ("mason_claim", "Feed for the oxen (+12 oxen, -2 goods)", 0, 0, 0, -2, 12, 0, 0, 0, 0, 2, "Mason's men remember the bargain."),
-    ("mason_claim", "Flour from the sutler's store (+30 food, -3 goods)", 30, 0, 0, -3, 0, 0, 0, 0, 0, 2, "His mark is stamped on the sack."),
+    ("mason_claim", "Flour from Mason's own stores (+30 food, -3 goods)", 30, 0, 0, -3, 0, 0, 0, 0, 0, 2, "His mark is stamped on the sack."),
 ]
 
 if __name__ == "__main__":

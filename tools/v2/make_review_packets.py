@@ -179,8 +179,8 @@ GROUPS = [
         ],
         "people": [
             ("Antoine Janis", "Record."),
-            ("Joseph Mason", "Record. French-Canadian stockman and the camp's sutler, who proposed the new "
-             "site beside his own claim. The game keeps his eye for advantage, without villainy."),
+            ("Joseph Mason", "Record. French-Canadian stockman who proposed the new site beside his own "
+             "claim, and the new post's sutler from 1865. The game keeps his eye for advantage, without villainy."),
             ("Peter Ames", "Invented: a composite army mapmaker, tied to Lt. Joseph Hannah's search for a new "
              "site."),
             ("Elizabeth \"Auntie\" Stone", "Record. Came to Camp Collins in 1864 and ran the officers' mess."),

@@ -35,7 +35,7 @@ REUSE = [
     ("08 Virginia Dale, 09 Virginia", "Brief 51 is the station being built in 1862; 09 Virginia is reused in Part Two (1862), not 1864."),
     ("02–19", "Part Three reuses the existing set as it is."),
     ("20 Trail map", "New request: deliver the roads, the bridge and the words 'Overland Road' as a separate optional layer, roads-1862, so the game can hide them for the Prologue (1836) and the Interlude (1844)."),
-    ("11 Mason, 14 map layers", "The story now follows the historical Joseph Mason, a French-Canadian stockman and the camp's sutler, not a cold speculator. If 11 reads as a villain, soften it in the next round."),
+    ("11 Mason, 14 map layers", "The story now follows the historical Joseph Mason, a French-Canadian stockman (later the post's sutler), not a cold speculator. If 11 reads as a villain, soften it in the next round."),
 ]
 
 
