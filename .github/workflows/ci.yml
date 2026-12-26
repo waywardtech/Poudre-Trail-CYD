@@ -10,6 +10,13 @@ permissions:
   contents: read
 
 jobs:
+  save-slot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test save recovery with simulated disk failures
+        run: g++ -std=c++17 -Wall -Wextra -Iinclude tests/save_slot.cpp -o /tmp/save_slot && /tmp/save_slot
+
   firmware:
     name: Firmware build (${{ matrix.env }})
     runs-on: ubuntu-latest

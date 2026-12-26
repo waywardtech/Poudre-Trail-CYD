@@ -96,7 +96,7 @@ Everything is touch.
 - **Trade**: buy as often as you like (each purchase costs trade goods), then Leave trading post.
 - **Camp**: Rest a day, Hunt (uses 3 ammo), Load saved game, or Back. Both Rest and Hunt cost a day of food.
 - **Map**: tap the title bar (the amber Map chip) for a stylised trail map; tap anywhere to close.
-- **Save / load**: Save game is in the travel menu and writes one slot, `/saves/slot1.sav`, on the SD card. Load Save is on the title, camp and end screens.
+- **Save / load**: Save game is in the travel menu and writes one slot, `/saves/slot1.sav`, on the SD card. New saves are written to a temporary file and read back before replacing the active slot. The previous slot remains in `/saves/slot1.bak` for recovery if the active file is missing or unreadable. Load Save is on the title, camp and end screens.
 
 ## Status / known issues
 
