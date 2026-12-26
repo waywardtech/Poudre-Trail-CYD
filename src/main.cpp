@@ -26,7 +26,7 @@ using cyd::TOUCH_MIN_X; using cyd::TOUCH_MAX_X;
 using cyd::TOUCH_MIN_Y; using cyd::TOUCH_MAX_Y;
 using cyd::TOUCH_FLIP_X; using cyd::TOUCH_FLIP_Y;
 
-static constexpr const char* SAVE_PATH = "/saves/slot1.sav";
+#include "save_slot.hpp"
 
 // Palette (RGB565)
 static constexpr uint16_t COL_BG      = 0x0000;
@@ -149,15 +149,6 @@ static String readTextFile(const char* path) {
     while (f.available()) out += (char)f.read();
     f.close();
     return out;
-}
-
-static bool writeTextFile(const char* path, const String& text) {
-    SD.remove(path);
-    File f = SD.open(path, FILE_WRITE);
-    if (!f) return false;
-    f.print(text);
-    f.close();
-    return true;
 }
 
 static std::string toStd(const String& s) { return std::string(s.c_str()); }
@@ -643,14 +634,23 @@ static void renderMap(const Snapshot& s) {
 static bool saveGame() {
     if (!sdMounted) return false;
     SD.mkdir("/saves");
-    return writeTextFile(SAVE_PATH, String(game.serializeSave().c_str()));
+    return writeSave(SD, String(game.serializeSave().c_str()), readTextFile);
 }
 
 static bool loadGame(String* msgOut = nullptr) {
     String data = sdMounted ? readTextFile(SAVE_PATH) : String();
     std::string err;
     bool ok = !data.isEmpty() && game.loadSaveText(toStd(data), &err);
-    if (msgOut) *msgOut = ok ? "Save loaded" : (sdMounted ? "No save found" : "No SD card");
+    bool recovered = false;
+    if (sdMounted && !ok) {
+        data = readTextFile(SAVE_BACKUP);
+        recovered = !data.isEmpty() && game.loadSaveText(toStd(data), &err);
+        ok = recovered;
+    }
+    if (msgOut) {
+        if (ok) *msgOut = recovered ? "Previous save recovered" : "Save loaded";
+        else *msgOut = sdMounted ? "No readable save" : "No SD card";
+    }
     return ok;
 }
 
@@ -667,7 +667,7 @@ static void handleSelection(int idx, const Snapshot& s) {
         if (idx == 0) game.travel();
         else if (idx == 1) game.openTrade();
         else if (idx == 2) game.openCamp();
-        else if (idx == 3) setTransient(saveGame() ? "Game saved to SD" : "Save failed (no SD?)");
+        else if (idx == 3) setTransient(saveGame() ? "Game saved to SD" : "Save failed. Check SD card.");
         break;
     case GameMode::CAMP:
         if (idx == 2) { loadGame(&m); setTransient(m); }

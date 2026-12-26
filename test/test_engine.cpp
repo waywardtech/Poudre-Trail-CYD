@@ -126,6 +126,11 @@ static void test_save_load() {
     CHECK(sb.resources.medicine == sa.resources.medicine);
     CHECK(b.hasFlag("map_helped_ames"));
     CHECK(!b.loadSaveText(""));
+    CHECK(!b.loadSaveText("ver="));
+    CHECK(!b.loadSaveText("ver=2\nfood=1\n"));
+    CHECK(!b.loadSaveText(save.substr(0, save.find("seen="))));
+    CHECK(!b.loadSaveText(save.substr(0, save.size() - 1)));
+    CHECK(b.serializeSave() == save);
 }
 
 static void test_camp_and_trade() {
