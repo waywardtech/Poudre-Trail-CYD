@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test save recovery with simulated disk failures
         run: g++ -std=c++17 -Wall -Wextra -Iinclude tests/save_slot.cpp -o /tmp/save_slot && /tmp/save_slot
+      - name: Run game engine tests including truncated saves
+        run: make -C test run
 
   firmware:
     name: Firmware build (${{ matrix.env }})

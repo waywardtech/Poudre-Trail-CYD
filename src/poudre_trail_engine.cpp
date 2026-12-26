@@ -707,7 +707,20 @@ std::string GameEngine::serializeSave() const {
 
 bool GameEngine::loadSaveText(const std::string& text, std::string* err) {
     auto kv = parseKV(text);
-    if (kv.empty()) {
+    // The v2 writer always emits these keys, including empty flags and seen.
+    // Reject interrupted writes before changing the live journey. Older
+    // unversioned saves rely on the defaults below.
+    if (kv.count("ver") && kv.at("ver") == "2") {
+        for (const char* key : {"food", "ammunition", "medicine", "health", "morale",
+                                "horseCondition", "tradeGoods", "repJanis", "repFriday",
+                                "repMason", "routeIndex", "day", "rng", "flags", "seen"}) {
+            if (!kv.count(key) || text.back() != '\n') {
+                if (err) *err = "Incomplete save file";
+                return false;
+            }
+        }
+    }
+    if (kv.empty() || (kv.size() == 1 && kv.count("ver"))) {
         if (err) *err = "Empty or malformed save file";
         return false;
     }
